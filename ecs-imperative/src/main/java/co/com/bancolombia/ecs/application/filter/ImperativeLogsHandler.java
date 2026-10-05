@@ -8,6 +8,7 @@ import co.com.bancolombia.ecs.helpers.HandlerHelper;
 import co.com.bancolombia.ecs.infra.EcsImperativeLogger;
 import co.com.bancolombia.ecs.infra.config.EcsPropertiesConfig;
 import co.com.bancolombia.ecs.model.request.LogRequest;
+import co.com.bancolombia.ecs.application.usecase.ClassTimerLoggingUseCase;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,15 +40,20 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
     private final boolean printReqRespOnErrorOnlyActive;
     private final ExceptionLevel printReqRespLevel;
     private final MessageIdMngUseCase messageIdMngUseCase;
+    private final ClassTimerLoggingUseCase classTimerLoggingUseCase;
+    private final Boolean enableClassTimerLogger;
 
     public ImperativeLogsHandler(EcsPropertiesConfig ecsPropertiesConfig,
-                                 MessageIdMngUseCase messageIdMngUseCase) {
+                                 MessageIdMngUseCase messageIdMngUseCase,
+                                 ClassTimerLoggingUseCase classTimerLoggingUseCase) {
         this.ecsPropertiesConfig = ecsPropertiesConfig;
         this.showRequestLogs = ecsPropertiesConfig.getShowRequestLogs();
         this.showResponseLogs = ecsPropertiesConfig.getShowResponseLogs();
         this.printReqRespOnErrorOnlyActive = Boolean.TRUE.equals(ecsPropertiesConfig.getPrintReqRespOnErrorOnly());
         this.printReqRespLevel = ecsPropertiesConfig.getPrintReqRespLevels();
         this.messageIdMngUseCase = messageIdMngUseCase;
+        this.classTimerLoggingUseCase = classTimerLoggingUseCase;
+        this.enableClassTimerLogger = ecsPropertiesConfig.getEnableClassTimerLogger();
     }
 
     @Override
@@ -56,6 +62,11 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
         String resolvedMessageId = resolveMessageId(request);
         if (resolvedMessageId != null) {
             ContextECS.setMessageId(resolvedMessageId);
+        }
+
+        // Inicializar timer si está habilitado
+        if (Boolean.TRUE.equals(enableClassTimerLogger) && classTimerLoggingUseCase != null) {
+            classTimerLoggingUseCase.initializeTimer();
         }
 
         if (!printReqRespOnErrorOnlyActive

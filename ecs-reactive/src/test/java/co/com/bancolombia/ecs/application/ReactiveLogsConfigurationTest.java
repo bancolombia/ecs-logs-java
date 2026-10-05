@@ -1,6 +1,7 @@
 package co.com.bancolombia.ecs.application;
 
 import co.com.bancolombia.ecs.application.filter.ReactiveLogsHandler;
+import co.com.bancolombia.ecs.application.usecase.ClassTimerLoggingUseCase;
 import co.com.bancolombia.ecs.infra.config.PrintOnErrorProperties;
 import co.com.bancolombia.ecs.infra.config.managementid.application.MessageIdMngUseCase;
 import co.com.bancolombia.ecs.infra.config.managementid.domain.MessageIdRequestProperties;
@@ -29,8 +30,10 @@ class ReactiveLogsConfigurationTest {
         MessageIdMngUseCase messageIdMngUseCase = new MessageIdMngUseCase(new MessageIdRequestProperties(null));
 
         ReactiveLogsConfiguration configuration = new ReactiveLogsConfiguration();
+        //TODO: revisar test
+        ClassTimerLoggingUseCase classTimerLoggingUseCase = new ClassTimerLoggingUseCase(null);
         ReactiveLogsHandler handler = configuration.reactiveLogsHandler(
-                serviceProperties, requestProperties, responseProperties, printOnErrorProperties, messageIdMngUseCase);
+                serviceProperties, requestProperties, responseProperties, printOnErrorProperties, messageIdMngUseCase, classTimerLoggingUseCase);
 
         assertNotNull(handler);
     }

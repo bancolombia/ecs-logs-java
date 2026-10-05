@@ -37,6 +37,8 @@ public class EcsPropertiesConfig {
     // Print request/response only for configured errors
     private final Boolean printReqRespOnErrorOnly;
     private final ExceptionLevel printReqRespLevels;
+    // Class Timer Logger
+    private final Boolean enableClassTimerLogger;
 
     public EcsPropertiesConfig(ServiceProperties serviceProperties,
                                SensitiveRequestProperties requestProps,
@@ -54,6 +56,9 @@ public class EcsPropertiesConfig {
                 printOnErrorProperties != null && printOnErrorProperties.getPrintReqRespLevel() != null
                         ? printOnErrorProperties.getPrintReqRespLevel()
                         : null;
+
+        // Class Timer Logger
+        this.enableClassTimerLogger = serviceProperties.getEnableClassTimerLogger();
 
         boolean printReqRespActive = Boolean.TRUE.equals(this.printReqRespOnErrorOnly);
 

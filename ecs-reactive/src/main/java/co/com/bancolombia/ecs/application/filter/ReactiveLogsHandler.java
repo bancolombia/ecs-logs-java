@@ -10,6 +10,7 @@ import co.com.bancolombia.ecs.infra.config.EcsPropertiesConfig;
 import co.com.bancolombia.ecs.infra.config.RequestLoggingDecorator;
 import co.com.bancolombia.ecs.infra.config.ResponseLoggingDecorator;
 import co.com.bancolombia.ecs.model.request.LogRequest;
+import co.com.bancolombia.ecs.application.usecase.ClassTimerLoggingUseCase;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.io.buffer.DefaultDataBufferFactory;
 import org.springframework.http.HttpStatus;
@@ -34,15 +35,20 @@ public class ReactiveLogsHandler implements WebFilter {
     private final boolean printReqRespOnErrorOnlyActive;
     private final ExceptionLevel printReqRespLevel;
     private final MessageIdMngUseCase messageIdMngUseCase;
+    private final ClassTimerLoggingUseCase classTimerLoggingUseCase;
+    private final Boolean enableClassTimerLogger;
 
     public ReactiveLogsHandler(EcsPropertiesConfig ecsPropertiesConfig,
-                               MessageIdMngUseCase messageIdMngUseCase) {
+                               MessageIdMngUseCase messageIdMngUseCase,
+                               ClassTimerLoggingUseCase classTimerLoggingUseCase) {
         this.ecsPropertiesConfig = ecsPropertiesConfig;
         this.showRequestLogs = ecsPropertiesConfig.getShowRequestLogs();
         this.showResponseLogs = ecsPropertiesConfig.getShowResponseLogs();
         this.printReqRespOnErrorOnlyActive = Boolean.TRUE.equals(ecsPropertiesConfig.getPrintReqRespOnErrorOnly());
         this.printReqRespLevel = ecsPropertiesConfig.getPrintReqRespLevels();
         this.messageIdMngUseCase = messageIdMngUseCase;
+        this.classTimerLoggingUseCase = classTimerLoggingUseCase;
+        this.enableClassTimerLogger = ecsPropertiesConfig.getEnableClassTimerLogger();
     }
 
     @Override
@@ -53,6 +59,11 @@ public class ReactiveLogsHandler implements WebFilter {
 
         if (messageId != null) {
             exchange.getAttributes().put(ContextECS.KEY_MESSAGE_ID, messageId);
+        }
+
+        // Inicializar timer si está habilitado
+        if (Boolean.TRUE.equals(enableClassTimerLogger) && classTimerLoggingUseCase != null) {
+            classTimerLoggingUseCase.initializeTimer();
         }
 
         return buildFilterChain(exchange, chain)
