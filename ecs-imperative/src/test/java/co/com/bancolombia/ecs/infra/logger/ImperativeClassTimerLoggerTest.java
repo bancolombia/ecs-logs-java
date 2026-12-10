@@ -4,16 +4,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ImperativeClassTimerLoggerTest {
 
-    private ImperativeClassTimerLogger logger;
+    private ImperativeTimerLogger logger;
+    private String testRequestId;
 
     @BeforeEach
     void setUp() {
-        logger = new ImperativeClassTimerLogger("test-service", Duration.ofSeconds(2));
+        logger = new ImperativeTimerLogger("test-service", Duration.ofSeconds(2));
+        testRequestId = UUID.randomUUID().toString();
     }
 
     @Test
@@ -27,7 +30,7 @@ class ImperativeClassTimerLoggerTest {
     void testConstructorThrowsExceptionWithNullServiceName() {
         assertThrows(
             IllegalArgumentException.class,
-            () -> new ImperativeClassTimerLogger(null, Duration.ofSeconds(2))
+            () -> new ImperativeTimerLogger(null, Duration.ofSeconds(2))
         );
     }
 
@@ -35,7 +38,7 @@ class ImperativeClassTimerLoggerTest {
     void testConstructorThrowsExceptionWithBlankServiceName() {
         assertThrows(
             IllegalArgumentException.class,
-            () -> new ImperativeClassTimerLogger("   ", Duration.ofSeconds(2))
+            () -> new ImperativeTimerLogger("   ", Duration.ofSeconds(2))
         );
     }
 
@@ -43,7 +46,7 @@ class ImperativeClassTimerLoggerTest {
     void testConstructorThrowsExceptionWithNullTimeout() {
         assertThrows(
             IllegalArgumentException.class,
-            () -> new ImperativeClassTimerLogger("service", null)
+            () -> new ImperativeTimerLogger("service", null)
         );
     }
 
@@ -51,56 +54,58 @@ class ImperativeClassTimerLoggerTest {
     void testConstructorThrowsExceptionWithZeroTimeout() {
         assertThrows(
             IllegalArgumentException.class,
-            () -> new ImperativeClassTimerLogger("service", Duration.ZERO)
+            () -> new ImperativeTimerLogger("service", Duration.ZERO)
         );
     }
 
     @Test
     void testAddClassNameAddsValidClassName() {
         logger.addClassName("com.example.MyClass");
-        logger.cancel();
+        logger.cancel(testRequestId);
         // Test silencioso - valida que no lance excepciones
     }
 
     @Test
     void testAddClassNameIgnoresNullClassName() {
         assertDoesNotThrow(() -> logger.addClassName(null));
-        logger.cancel();
+        logger.cancel(testRequestId);
     }
 
     @Test
     void testAddClassNameIgnoresBlankClassName() {
         assertDoesNotThrow(() -> logger.addClassName("   "));
-        logger.cancel();
+        logger.cancel(testRequestId);
     }
 
     @Test
     void testStartInitializesTimer() {
-        assertDoesNotThrow(() -> logger.start());
-        logger.cancel();
+        assertDoesNotThrow(() -> logger.start(testRequestId));
+        logger.cancel(testRequestId);
     }
 
     @Test
     void testCancelStopsTimer() {
-        logger.start();
-        assertDoesNotThrow(() -> logger.cancel());
+        logger.start(testRequestId);
+        assertDoesNotThrow(() -> logger.cancel(testRequestId));
     }
 
     @Test
     void testCancelCanBeCalledMultipleTimes() {
-        logger.start();
+        logger.start(testRequestId);
         assertDoesNotThrow(() -> {
-            logger.cancel();
-            logger.cancel();
+            logger.cancel(testRequestId);
+            logger.cancel(testRequestId);
         });
     }
 
     @Test
     void testStartCanBeCalledAgainAfterCancel() {
-        logger.start();
-        logger.cancel();
-        assertDoesNotThrow(() -> logger.start());
-        logger.cancel();
+        String requestId1 = UUID.randomUUID().toString();
+        logger.start(requestId1);
+        logger.cancel(requestId1);
+        String requestId2 = UUID.randomUUID().toString();
+        assertDoesNotThrow(() -> logger.start(requestId2));
+        logger.cancel(requestId2);
     }
 
     @Test
@@ -115,7 +120,7 @@ class ImperativeClassTimerLoggerTest {
 
     @Test
     void testShutdownClosesExecutorService() {
-        logger.start();
+        logger.start(testRequestId);
         assertDoesNotThrow(() -> logger.shutdown());
     }
 }

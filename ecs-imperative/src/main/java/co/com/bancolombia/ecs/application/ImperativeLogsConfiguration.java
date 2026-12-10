@@ -1,7 +1,7 @@
 package co.com.bancolombia.ecs.application;
 
 import co.com.bancolombia.ecs.application.filter.ImperativeLogsHandler;
-import co.com.bancolombia.ecs.application.usecase.ClassTimerLoggingUseCase;
+import co.com.bancolombia.ecs.infra.config.timerlogger.domain.TimerLoggingUseCase;
 import co.com.bancolombia.ecs.infra.config.EcsPropertiesConfig;
 import co.com.bancolombia.ecs.infra.config.PrintOnErrorProperties;
 import co.com.bancolombia.ecs.infra.config.managementid.application.MessageIdMngUseCase;
@@ -25,8 +25,8 @@ public class ImperativeLogsConfiguration {
                                                        SensitiveResponseProperties responseProps,
                                                        PrintOnErrorProperties printOnErrorProperties,
                                                        MessageIdMngUseCase messageIdMngUseCase,
-                                                       ClassTimerLoggingUseCase classTimerLoggingUseCase) {
+                                                       TimerLoggingUseCase timerLoggingUseCase) {
         var config = new EcsPropertiesConfig(serviceProps, requestProps, responseProps, printOnErrorProperties);
-        return new ImperativeLogsHandler(config, messageIdMngUseCase, classTimerLoggingUseCase);
+        return new ImperativeLogsHandler(config, messageIdMngUseCase, timerLoggingUseCase);
     }
 }

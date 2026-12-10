@@ -1,19 +1,23 @@
 package co.com.bancolombia.ecs.infra.logger;
 
+import co.com.bancolombia.ecs.application.timerlogger.ReactiveTimerLoggerHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ReactiveClassTimerLoggerTest {
 
-    private ReactiveClassTimerLogger logger;
+    private ReactiveTimerLoggerHandler logger;
+    private String testRequestId;
 
     @BeforeEach
     void setUp() {
-        logger = new ReactiveClassTimerLogger("test-service", Duration.ofSeconds(2));
+        logger = new ReactiveTimerLoggerHandler("test-service", Duration.ofSeconds(2));
+        testRequestId = UUID.randomUUID().toString();
     }
 
     @Test
@@ -26,81 +30,82 @@ class ReactiveClassTimerLoggerTest {
     @Test
     void testConstructorThrowsExceptionWithNullServiceName() {
         assertThrows(
-            IllegalArgumentException.class,
-            () -> new ReactiveClassTimerLogger(null, Duration.ofSeconds(2))
+                IllegalArgumentException.class,
+                () -> new ReactiveTimerLoggerHandler(null, Duration.ofSeconds(2))
         );
     }
 
     @Test
     void testConstructorThrowsExceptionWithBlankServiceName() {
         assertThrows(
-            IllegalArgumentException.class,
-            () -> new ReactiveClassTimerLogger("   ", Duration.ofSeconds(2))
+                IllegalArgumentException.class,
+                () -> new ReactiveTimerLoggerHandler("   ", Duration.ofSeconds(2))
         );
     }
 
     @Test
     void testConstructorThrowsExceptionWithNullTimeout() {
         assertThrows(
-            IllegalArgumentException.class,
-            () -> new ReactiveClassTimerLogger("service", null)
+                IllegalArgumentException.class,
+                () -> new ReactiveTimerLoggerHandler("service", null)
         );
     }
 
     @Test
     void testConstructorThrowsExceptionWithZeroTimeout() {
         assertThrows(
-            IllegalArgumentException.class,
-            () -> new ReactiveClassTimerLogger("service", Duration.ZERO)
+                IllegalArgumentException.class,
+                () -> new ReactiveTimerLoggerHandler("service", Duration.ZERO)
         );
     }
 
     @Test
     void testAddClassNameAddsValidClassName() {
         logger.addClassName("com.example.MyClass");
-        logger.cancel();
-        // Test silencioso - valida que no lance excepciones
+        logger.cancel(testRequestId);
     }
 
     @Test
     void testAddClassNameIgnoresNullClassName() {
         assertDoesNotThrow(() -> logger.addClassName(null));
-        logger.cancel();
+        logger.cancel(testRequestId);
     }
 
     @Test
     void testAddClassNameIgnoresBlankClassName() {
         assertDoesNotThrow(() -> logger.addClassName("   "));
-        logger.cancel();
+        logger.cancel(testRequestId);
     }
 
     @Test
     void testStartInitializesTimer() {
-        assertDoesNotThrow(() -> logger.start());
-        logger.cancel();
+        assertDoesNotThrow(() -> logger.start(testRequestId));
+        logger.cancel(testRequestId);
     }
 
     @Test
     void testCancelStopsTimer() {
-        logger.start();
-        assertDoesNotThrow(() -> logger.cancel());
+        logger.start(testRequestId);
+        assertDoesNotThrow(() -> logger.cancel(testRequestId));
     }
 
     @Test
     void testCancelCanBeCalledMultipleTimes() {
-        logger.start();
+        logger.start(testRequestId);
         assertDoesNotThrow(() -> {
-            logger.cancel();
-            logger.cancel();
+            logger.cancel(testRequestId);
+            logger.cancel(testRequestId);
         });
     }
 
     @Test
     void testStartCanBeCalledAgainAfterCancel() {
-        logger.start();
-        logger.cancel();
-        assertDoesNotThrow(() -> logger.start());
-        logger.cancel();
+        String requestId1 = UUID.randomUUID().toString();
+        logger.start(requestId1);
+        logger.cancel(requestId1);
+        String requestId2 = UUID.randomUUID().toString();
+        assertDoesNotThrow(() -> logger.start(requestId2));
+        logger.cancel(requestId2);
     }
 
     @Test
@@ -113,4 +118,3 @@ class ReactiveClassTimerLoggerTest {
         assertEquals(Duration.ofSeconds(2), logger.getTimeout());
     }
 }
-

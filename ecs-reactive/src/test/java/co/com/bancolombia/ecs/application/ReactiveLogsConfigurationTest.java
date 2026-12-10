@@ -1,10 +1,11 @@
 package co.com.bancolombia.ecs.application;
 
 import co.com.bancolombia.ecs.application.filter.ReactiveLogsHandler;
-import co.com.bancolombia.ecs.application.usecase.ClassTimerLoggingUseCase;
+import co.com.bancolombia.ecs.infra.config.timerlogger.domain.TimerLoggingUseCase;
 import co.com.bancolombia.ecs.infra.config.PrintOnErrorProperties;
 import co.com.bancolombia.ecs.infra.config.managementid.application.MessageIdMngUseCase;
 import co.com.bancolombia.ecs.infra.config.managementid.domain.MessageIdRequestProperties;
+import co.com.bancolombia.ecs.infra.config.reactivelogs.ReactiveLogsConfiguration;
 import co.com.bancolombia.ecs.infra.config.sensitive.SensitiveRequestProperties;
 import co.com.bancolombia.ecs.infra.config.sensitive.SensitiveResponseProperties;
 import co.com.bancolombia.ecs.infra.config.service.ServiceProperties;
@@ -31,9 +32,9 @@ class ReactiveLogsConfigurationTest {
 
         ReactiveLogsConfiguration configuration = new ReactiveLogsConfiguration();
         //TODO: revisar test
-        ClassTimerLoggingUseCase classTimerLoggingUseCase = new ClassTimerLoggingUseCase(null);
+        TimerLoggingUseCase timerLoggingUseCase = new TimerLoggingUseCase(null);
         ReactiveLogsHandler handler = configuration.reactiveLogsHandler(
-                serviceProperties, requestProperties, responseProperties, printOnErrorProperties, messageIdMngUseCase, classTimerLoggingUseCase);
+                serviceProperties, requestProperties, responseProperties, printOnErrorProperties, messageIdMngUseCase, timerLoggingUseCase);
 
         assertNotNull(handler);
     }

@@ -25,14 +25,14 @@ Se ha creado un módulo completo llamado **ClassTimerLogger** que permite regist
 
 ### 1. Al Recibir un Request
 ```java
-classTimerLoggingUseCase.initializeTimer();  // Inicia timer en background
+timerLoggingUseCase.initializeTimer();  // Inicia timer en background
 ```
 
 ### 2. Durante el Procesamiento
 ```java
-classTimerLoggingUseCase.registerClassName("com.example.ValidadorDatos");
-classTimerLoggingUseCase.registerClassName("com.example.ProcesadorNegocio");
-classTimerLoggingUseCase.registerClassName("com.example.Persistidor");
+timerLoggingUseCase.registerClassName("com.example.ValidadorDatos");
+timerLoggingUseCase.registerClassName("com.example.ProcesadorNegocio");
+timerLoggingUseCase.registerClassName("com.example.Persistidor");
 ```
 
 ### 3. Al Vencer el Timeout
@@ -92,13 +92,13 @@ ecs:
 @RestController
 @RequiredArgsConstructor
 public class MiController {
-    private final ClassTimerLoggingUseCase classTimerLoggingUseCase;
+    private final ClassTimerLoggingUseCase timerLoggingUseCase;
     
     @PostMapping("/procesar")
     public ResponseEntity<String> procesar(@RequestBody String datos) {
-        classTimerLoggingUseCase.initializeTimer();
+        timerLoggingUseCase.initializeTimer();
         // ... procesamiento
-        classTimerLoggingUseCase.registerClassName("com.example.MiClase");
+        timerLoggingUseCase.registerClassName("com.example.MiClase");
         // ... más procesamiento
         return ResponseEntity.ok(resultado);
     }
@@ -111,16 +111,16 @@ public class MiController {
 
 ```java
 // Iniciar timer (no bloqueante)
-classTimerLoggingUseCase.initializeTimer();
+timerLoggingUseCase.initializeTimer();
 
 // Registrar una clase
-classTimerLoggingUseCase.registerClassName("com.example.MyClass");
+timerLoggingUseCase.registerClassName("com.example.MyClass");
 
 // Cancelar timer manualmente
-classTimerLoggingUseCase.cancelTimer();
+timerLoggingUseCase.cancelTimer();
 
 // Obtener nombre del servicio
-String serviceName = classTimerLoggingUseCase.getServiceName();
+String serviceName = timerLoggingUseCase.getServiceName();
 ```
 
 ---

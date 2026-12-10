@@ -12,22 +12,22 @@
 │                         ↓                                        │
 │  ┌──────────────────────────────────────────────────────────┐   │
 │  │         Controller/Handler                               │   │
-│  │  classTimerLoggingUseCase.initializeTimer()  ✓ START     │   │
+│  │  timerLoggingUseCase.initializeTimer()  ✓ START     │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                         ↓                                        │
 │  ┌──────────────────────────────────────────────────────────┐   │
 │  │         Procesamiento - Clase 1                          │   │
-│  │  classTimerLoggingUseCase.registerClassName(...)  ✓      │   │
+│  │  timerLoggingUseCase.registerClassName(...)  ✓      │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                         ↓                                        │
 │  ┌──────────────────────────────────────────────────────────┐   │
 │  │         Procesamiento - Clase 2                          │   │
-│  │  classTimerLoggingUseCase.registerClassName(...)  ✓      │   │
+│  │  timerLoggingUseCase.registerClassName(...)  ✓      │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                         ↓                                        │
 │  ┌──────────────────────────────────────────────────────────┐   │
 │  │         Procesamiento - Clase 3                          │   │
-│  │  classTimerLoggingUseCase.registerClassName(...)  ✓      │   │
+│  │  timerLoggingUseCase.registerClassName(...)  ✓      │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                         ↓                                        │
 │  ┌──────────────────────────────────────────────────────────┐   │

@@ -1,4 +1,4 @@
-package co.com.bancolombia.ecs.application.config;
+package co.com.bancolombia.ecs.infra.config.timerlogger;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;

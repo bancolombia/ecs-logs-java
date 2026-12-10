@@ -154,7 +154,7 @@ En los logs de inicio, deberías ver:
 ```
 o.s.b.a.AutoConfigurationPackages : Spring Boot AutoConfiguration packages: []
 ...
-Creating bean: classTimerLoggingUseCase
+Creating bean: timerLoggingUseCase
 ...
 Creating bean: imperativeLogsHandler
 ```

@@ -187,21 +187,21 @@ ecs:
 @RequiredArgsConstructor
 public class MiControllerReactivo {
     
-    private final ClassTimerLoggingUseCase classTimerLoggingUseCase;
+    private final ClassTimerLoggingUseCase timerLoggingUseCase;
     
     @PostMapping("/procesar")
     public Mono<ResponseEntity<String>> procesar(@RequestBody String datos) {
         // Iniciar timer
-        classTimerLoggingUseCase.initializeTimer();
+        timerLoggingUseCase.initializeTimer();
         
         return procesarDatos(datos)
             .doOnNext(resultado -> {
-                classTimerLoggingUseCase.registerClassName("com.example.Validador");
-                classTimerLoggingUseCase.registerClassName("com.example.Procesador");
+                timerLoggingUseCase.registerClassName("com.example.Validador");
+                timerLoggingUseCase.registerClassName("com.example.Procesador");
             })
             .map(resultado -> ResponseEntity.ok(resultado))
             .onErrorResume(error -> {
-                classTimerLoggingUseCase.cancelTimer();
+                timerLoggingUseCase.cancelTimer();
                 return Mono.error(error);
             });
     }
@@ -214,27 +214,27 @@ public class MiControllerReactivo {
 @RequiredArgsConstructor
 public class MiControllerImperativo {
     
-    private final ClassTimerLoggingUseCase classTimerLoggingUseCase;
+    private final ClassTimerLoggingUseCase timerLoggingUseCase;
     
     @PostMapping("/procesar")
     public ResponseEntity<String> procesar(@RequestBody String datos) {
         try {
             // Iniciar timer (no bloqueante)
-            classTimerLoggingUseCase.initializeTimer();
+            timerLoggingUseCase.initializeTimer();
             
             String resultado1 = validador.validar(datos);
-            classTimerLoggingUseCase.registerClassName("com.example.Validador");
+            timerLoggingUseCase.registerClassName("com.example.Validador");
             
             String resultado2 = procesador.procesar(resultado1);
-            classTimerLoggingUseCase.registerClassName("com.example.Procesador");
+            timerLoggingUseCase.registerClassName("com.example.Procesador");
             
             String resultado3 = persistidor.guardar(resultado2);
-            classTimerLoggingUseCase.registerClassName("com.example.Persistidor");
+            timerLoggingUseCase.registerClassName("com.example.Persistidor");
             
             return ResponseEntity.ok(resultado3);
             
         } catch (Exception e) {
-            classTimerLoggingUseCase.cancelTimer();
+            timerLoggingUseCase.cancelTimer();
             return ResponseEntity.status(500).build();
         }
     }

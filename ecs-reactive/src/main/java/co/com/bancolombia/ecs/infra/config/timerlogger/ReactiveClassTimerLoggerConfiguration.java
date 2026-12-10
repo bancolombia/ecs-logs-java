@@ -1,9 +1,9 @@
-package co.com.bancolombia.ecs.application.config;
+package co.com.bancolombia.ecs.infra.config.timerlogger;
 
-import co.com.bancolombia.ecs.application.usecase.ClassTimerLoggingUseCase;
-import co.com.bancolombia.ecs.domain.service.ClassTimerLoggerPort;
+import co.com.bancolombia.ecs.infra.config.timerlogger.infra.TimerLoggerGateway;
+import co.com.bancolombia.ecs.infra.config.timerlogger.domain.TimerLoggingUseCase;
 import co.com.bancolombia.ecs.infra.config.service.ServiceProperties;
-import co.com.bancolombia.ecs.infra.logger.ReactiveClassTimerLogger;
+import co.com.bancolombia.ecs.infra.timerlogger.TimerLoggerReactiveAdapter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -28,8 +28,8 @@ public class ReactiveClassTimerLoggerConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public ClassTimerLoggerPort reactiveClassTimerLogger() {
-        return new ReactiveClassTimerLogger(
+    public co.com.bancolombia.ecs.domain.timerlogger.TimerLoggerGateway timerLoggerGateway() {
+        return new TimerLoggerReactiveAdapter(
             serviceProperties.getName(),
             properties.getTimeout()
         );
@@ -37,8 +37,8 @@ public class ReactiveClassTimerLoggerConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public ClassTimerLoggingUseCase classTimerLoggingUseCase(ClassTimerLoggerPort classTimerLoggerPort) {
-        return new ClassTimerLoggingUseCase(classTimerLoggerPort);
+    public TimerLoggingUseCase classTimerLoggingUseCase(TimerLoggerGateway timerLoggerGateway) {
+        return new TimerLoggingUseCase(timerLoggerGateway);
     }
 }
 

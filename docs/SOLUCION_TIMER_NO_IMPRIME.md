@@ -19,21 +19,21 @@ Se ha agregado la misma integración a `ReactiveLogsHandler`:
 import co.com.bancolombia.ecs.application.usecase.ClassTimerLoggingUseCase;
 
 // 2. Campos privados agregados
-private final ClassTimerLoggingUseCase classTimerLoggingUseCase;
+private final ClassTimerLoggingUseCase timerLoggingUseCase;
 private final Boolean enableClassTimerLogger;
 
 // 3. Constructor actualizado
 public ReactiveLogsHandler(EcsPropertiesConfig ecsPropertiesConfig,
                            MessageIdMngUseCase messageIdMngUseCase,
-                           ClassTimerLoggingUseCase classTimerLoggingUseCase) {
+                           ClassTimerLoggingUseCase timerLoggingUseCase) {
     // ... código existente ...
-    this.classTimerLoggingUseCase = classTimerLoggingUseCase;
+    this.timerLoggingUseCase = timerLoggingUseCase;
     this.enableClassTimerLogger = ecsPropertiesConfig.getEnableClassTimerLogger();
 }
 
 // 4. En el método filter() - agregado
-if (Boolean.TRUE.equals(enableClassTimerLogger) && classTimerLoggingUseCase != null) {
-    classTimerLoggingUseCase.initializeTimer();
+if (Boolean.TRUE.equals(enableClassTimerLogger) && timerLoggingUseCase != null) {
+    timerLoggingUseCase.initializeTimer();
 }
 ```
 
@@ -59,7 +59,7 @@ WebFlux Request
 ReactiveLogsHandler (AHORA CON INTEGRACIÓN)
     ↓
 ¿enable-class-timer-logger = true?
-    ├─ SÍ → classTimerLoggingUseCase.initializeTimer() ✅
+    ├─ SÍ → timerLoggingUseCase.initializeTimer() ✅
     └─ NO → Omitir
     ↓
 Timer inicia en background
@@ -109,7 +109,7 @@ curl -X POST http://localhost:8080/api/procesar \
 
 **Al iniciar la aplicación:**
 ```
-Creating bean: classTimerLoggingUseCase
+Creating bean: timerLoggingUseCase
 Creating bean: reactiveLogsHandler
 ```
 
@@ -135,7 +135,7 @@ Registrando log ECS de timeout para servicio: ecs-logs-reactive-test con clases:
 3. Se resuelve messageId
    ↓
 4. ¿enable-class-timer-logger = true?
-   ├─ SÍ  → classTimerLoggingUseCase.initializeTimer()
+   ├─ SÍ  → timerLoggingUseCase.initializeTimer()
    └─ NO  → Omitir
    ↓
 5. Request continúa procesándose

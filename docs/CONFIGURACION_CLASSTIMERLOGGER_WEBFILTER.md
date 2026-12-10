@@ -17,21 +17,21 @@ Se ha integrado `ClassTimerLoggingUseCase` en el `ImperativeLogsHandler` (WebFil
 import co.com.bancolombia.ecs.application.usecase.ClassTimerLoggingUseCase;
 
 // Campos agregados
-private final ClassTimerLoggingUseCase classTimerLoggingUseCase;
+private final ClassTimerLoggingUseCase timerLoggingUseCase;
 private final Boolean enableClassTimerLogger;
 
 // Constructor actualizado
 public ImperativeLogsHandler(EcsPropertiesConfig ecsPropertiesConfig,
                              MessageIdMngUseCase messageIdMngUseCase,
-                             ClassTimerLoggingUseCase classTimerLoggingUseCase) {
+                             ClassTimerLoggingUseCase timerLoggingUseCase) {
     // ... código existente ...
-    this.classTimerLoggingUseCase = classTimerLoggingUseCase;
+    this.timerLoggingUseCase = timerLoggingUseCase;
     this.enableClassTimerLogger = ecsPropertiesConfig.getEnableClassTimerLogger();
 }
 
 // En doFilterInternal() - agregado después de resolver messageId
-if (Boolean.TRUE.equals(enableClassTimerLogger) && classTimerLoggingUseCase != null) {
-    classTimerLoggingUseCase.initializeTimer();
+if (Boolean.TRUE.equals(enableClassTimerLogger) && timerLoggingUseCase != null) {
+    timerLoggingUseCase.initializeTimer();
 }
 ```
 
@@ -121,7 +121,7 @@ spring.application.enable-class-timer-logger: false
 2. WebFilter (ImperativeLogsHandler) intercepta
    ↓
 3. Si spring.application.enable-class-timer-logger = true:
-   ├─ classTimerLoggingUseCase.initializeTimer() es ejecutado
+   ├─ timerLoggingUseCase.initializeTimer() es ejecutado
    └─ Timer inicia en background (no bloqueante)
    ↓
 4. Request continúa normalmente
@@ -218,7 +218,7 @@ public class MiHandler {
     ↓
 [WebFilter intercepta]
     ↓
-[Timer inicia automáticamente]  ← classTimerLoggingUseCase.initializeTimer()
+[Timer inicia automáticamente]  ← timerLoggingUseCase.initializeTimer()
     ↓
 [Request procesada normalmente]
     ↓

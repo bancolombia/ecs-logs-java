@@ -108,24 +108,24 @@ Spring Boot detectará automáticamente:
 @RequiredArgsConstructor
 public class MiControllerReactivo {
     
-    private final ClassTimerLoggingUseCase classTimerLoggingUseCase;
+    private final ClassTimerLoggingUseCase timerLoggingUseCase;
     
     @PostMapping("/procesar")
     public Mono<ResponseEntity<String>> procesar(@RequestBody String datos) {
         // Iniciar el timer
-        classTimerLoggingUseCase.initializeTimer();
+        timerLoggingUseCase.initializeTimer();
         
         return procesarDatos(datos)
             .doOnNext(resultado -> {
                 // Registrar cada clase que participa
-                classTimerLoggingUseCase.registerClassName("com.example.Validador");
-                classTimerLoggingUseCase.registerClassName("com.example.Procesador");
-                classTimerLoggingUseCase.registerClassName("com.example.Persistidor");
+                timerLoggingUseCase.registerClassName("com.example.Validador");
+                timerLoggingUseCase.registerClassName("com.example.Procesador");
+                timerLoggingUseCase.registerClassName("com.example.Persistidor");
             })
             .map(resultado -> ResponseEntity.ok(resultado))
             .onErrorResume(error -> {
                 // Cancelar si hay error
-                classTimerLoggingUseCase.cancelTimer();
+                timerLoggingUseCase.cancelTimer();
                 return Mono.just(ResponseEntity.status(500).build());
             });
     }
@@ -139,30 +139,30 @@ public class MiControllerReactivo {
 @RequiredArgsConstructor
 public class MiControllerImperativo {
     
-    private final ClassTimerLoggingUseCase classTimerLoggingUseCase;
+    private final ClassTimerLoggingUseCase timerLoggingUseCase;
     
     @PostMapping("/procesar")
     public ResponseEntity<String> procesar(@RequestBody String datos) {
         try {
             // Iniciar el timer (no bloqueante, ejecuta en thread pool)
-            classTimerLoggingUseCase.initializeTimer();
+            timerLoggingUseCase.initializeTimer();
             
             // Procesamiento normal
             String resultado1 = validador.validar(datos);
-            classTimerLoggingUseCase.registerClassName("com.example.Validador");
+            timerLoggingUseCase.registerClassName("com.example.Validador");
             
             String resultado2 = procesador.procesar(resultado1);
-            classTimerLoggingUseCase.registerClassName("com.example.Procesador");
+            timerLoggingUseCase.registerClassName("com.example.Procesador");
             
             String resultado3 = persistidor.guardar(resultado2);
-            classTimerLoggingUseCase.registerClassName("com.example.Persistidor");
+            timerLoggingUseCase.registerClassName("com.example.Persistidor");
             
             // Timer continuará en background y registrará log cuando expire
             return ResponseEntity.ok(resultado3);
             
         } catch (Exception e) {
             // Cancelar timer si algo falla
-            classTimerLoggingUseCase.cancelTimer();
+            timerLoggingUseCase.cancelTimer();
             return ResponseEntity.status(500).build();
         }
     }
@@ -170,7 +170,7 @@ public class MiControllerImperativo {
     @GetMapping("/cancelar")
     public ResponseEntity<Void> cancelar() {
         // Cancelar manualmente si es necesario
-        classTimerLoggingUseCase.cancelTimer();
+        timerLoggingUseCase.cancelTimer();
         return ResponseEntity.ok().build();
     }
 }
@@ -246,7 +246,7 @@ Analizar patrones de ejecución y optimizar flujos de negocio.
 @RequiredArgsConstructor
 public class TransaccionBancariaService {
     
-    private final ClassTimerLoggingUseCase classTimerLoggingUseCase;
+    private final ClassTimerLoggingUseCase timerLoggingUseCase;
     private final ValidadorCuenta validador;
     private final CalculadorInteres calculador;
     private final PersistenciaBD persistencia;
@@ -254,33 +254,33 @@ public class TransaccionBancariaService {
     
     public Mono<TransaccionResponse> procesar(TransaccionRequest request) {
         // Iniciar timer para rastrear todas las clases
-        classTimerLoggingUseCase.initializeTimer();
+        timerLoggingUseCase.initializeTimer();
         
         return Mono.fromCallable(() -> {
             // Validación
             validador.validarCuenta(request.getNumeroCuenta());
-            classTimerLoggingUseCase.registerClassName("com.banco.domain.service.ValidadorCuenta");
+            timerLoggingUseCase.registerClassName("com.banco.domain.service.ValidadorCuenta");
             
             // Cálculos
             Double nuevoSaldo = calculador.calcularSaldo(request.getMonto());
-            classTimerLoggingUseCase.registerClassName("com.banco.domain.service.CalculadorInteres");
+            timerLoggingUseCase.registerClassName("com.banco.domain.service.CalculadorInteres");
             
             return nuevoSaldo;
         })
         .flatMap(nuevoSaldo -> 
             persistencia.guardarTransaccion(request, nuevoSaldo)
                 .doOnNext(tx -> {
-                    classTimerLoggingUseCase.registerClassName("com.banco.infra.persistence.PersistenciaBD");
+                    timerLoggingUseCase.registerClassName("com.banco.infra.persistence.PersistenciaBD");
                 })
         )
         .flatMap(tx ->
             notificador.notificar(tx)
                 .doOnNext(notif -> {
-                    classTimerLoggingUseCase.registerClassName("com.banco.application.NotificacionService");
+                    timerLoggingUseCase.registerClassName("com.banco.application.NotificacionService");
                 })
         )
         .onErrorResume(error -> {
-            classTimerLoggingUseCase.cancelTimer();
+            timerLoggingUseCase.cancelTimer();
             return Mono.error(error);
         });
     }

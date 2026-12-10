@@ -13,13 +13,13 @@ Se han realizado **3 cambios principales** para integrar `ClassTimerLoggingUseCa
 
 **Cambios:**
 - ✅ Agregado import: `import co.com.bancolombia.ecs.application.usecase.ClassTimerLoggingUseCase;`
-- ✅ Agregado campo: `private final ClassTimerLoggingUseCase classTimerLoggingUseCase;`
+- ✅ Agregado campo: `private final ClassTimerLoggingUseCase timerLoggingUseCase;`
 - ✅ Agregado campo: `private final Boolean enableClassTimerLogger;`
 - ✅ Actualizado constructor para recibir `ClassTimerLoggingUseCase`
 - ✅ Agregado en `doFilterInternal()`:
   ```java
-  if (Boolean.TRUE.equals(enableClassTimerLogger) && classTimerLoggingUseCase != null) {
-      classTimerLoggingUseCase.initializeTimer();
+  if (Boolean.TRUE.equals(enableClassTimerLogger) && timerLoggingUseCase != null) {
+      timerLoggingUseCase.initializeTimer();
   }
   ```
 

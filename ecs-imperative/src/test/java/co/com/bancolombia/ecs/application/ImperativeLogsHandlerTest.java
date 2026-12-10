@@ -1,6 +1,7 @@
 package co.com.bancolombia.ecs.application;
 
 import co.com.bancolombia.ecs.application.filter.ImperativeLogsHandler;
+import co.com.bancolombia.ecs.infra.config.timerlogger.domain.TimerLoggingUseCase;
 import co.com.bancolombia.ecs.domain.model.ExceptionLevel;
 import co.com.bancolombia.ecs.infra.config.EcsPropertiesConfig;
 import co.com.bancolombia.ecs.infra.config.PrintOnErrorProperties;
@@ -76,6 +77,9 @@ class ImperativeLogsHandlerTest {
     private MessageIdMngUseCase messageIdMngUseCase;
 
     @Mock
+    private TimerLoggingUseCase timerLoggingUseCase;
+
+    @Mock
     private FilterChain filterChain;
 
     @Mock
@@ -97,7 +101,7 @@ class ImperativeLogsHandlerTest {
         mockResponse = new MockHttpServletResponse();
         wrappedRequest = new ContentCachingRequestWrapper(mockRequest, MAX_PAYLOAD_SIZE);
         wrappedResponse = new ContentCachingResponseWrapper(mockResponse);
-        imperativeLogsHandler = new ImperativeLogsHandler(ecsPropertiesConfig, messageIdMngUseCase);
+        imperativeLogsHandler = new ImperativeLogsHandler(ecsPropertiesConfig, messageIdMngUseCase, timerLoggingUseCase);
     }
 
     @ParameterizedTest
@@ -484,7 +488,7 @@ class ImperativeLogsHandlerTest {
         MessageIdRequestProperties disabledProperties = new MessageIdRequestProperties("false");
         disabledProperties.afterPropertiesSet();
         MessageIdMngUseCase realUseCase = new MessageIdMngUseCase(disabledProperties);
-        imperativeLogsHandler = new ImperativeLogsHandler(ecsPropertiesConfig, realUseCase);
+        imperativeLogsHandler = new ImperativeLogsHandler(ecsPropertiesConfig, realUseCase, timerLoggingUseCase);
 
         mockRequest.setRequestURI("/api/test");
         mockRequest.setMethod("GET");
@@ -528,7 +532,7 @@ class ImperativeLogsHandlerTest {
         MessageIdRequestProperties properties = new MessageIdRequestProperties(flagValue);
         properties.afterPropertiesSet();
         MessageIdMngUseCase realUseCase = new MessageIdMngUseCase(properties);
-        imperativeLogsHandler = new ImperativeLogsHandler(ecsPropertiesConfig, realUseCase);
+        imperativeLogsHandler = new ImperativeLogsHandler(ecsPropertiesConfig, realUseCase, timerLoggingUseCase);
 
         mockRequest.setRequestURI("/api/test");
         mockRequest.setMethod("GET");
@@ -591,7 +595,7 @@ class ImperativeLogsHandlerTest {
                 sensitiveRequestProperties,
                 sensitiveResponseProperties,
                 printOnErrorProperties);
-        imperativeLogsHandler = new ImperativeLogsHandler(ecsPropertiesConfig, messageIdMngUseCase);
+        imperativeLogsHandler = new ImperativeLogsHandler(ecsPropertiesConfig, messageIdMngUseCase, timerLoggingUseCase);
     }
 
     private ErrorManagement errorManagementWithNullStatus() {
