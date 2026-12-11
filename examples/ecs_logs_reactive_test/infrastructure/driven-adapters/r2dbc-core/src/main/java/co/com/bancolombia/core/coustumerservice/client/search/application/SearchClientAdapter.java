@@ -10,6 +10,10 @@ import reactor.core.publisher.Mono;
 
 import java.util.Map;
 
+/**
+ * La clase se registra automáticamente en el TimerLogger vía AOP
+ * (ecs_java_enable_timer_logger_aop=true).
+ */
 @Repository
 @RequiredArgsConstructor
 public class SearchClientAdapter implements SearchClientGateway {
@@ -27,3 +31,4 @@ public class SearchClientAdapter implements SearchClientGateway {
         return Mono.justOrEmpty(clients.get(identifier));
     }
 }
+

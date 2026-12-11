@@ -1,6 +1,6 @@
 package co.com.bancolombia.ecs.application.filter;
 
-import co.com.bancolombia.ecs.infra.config.timerlogger.domain.TimerLoggingUseCase;
+import co.com.bancolombia.ecs.infra.timerlogger.application.TimerLogger;
 import co.com.bancolombia.ecs.infra.shared.common.domain.ContextECS;
 import co.com.bancolombia.ecs.infra.config.managementid.application.MessageIdMngUseCase;
 import co.com.bancolombia.ecs.domain.model.ExceptionLevel;
@@ -36,20 +36,18 @@ public class ReactiveLogsHandler implements WebFilter {
     private final boolean printReqRespOnErrorOnlyActive;
     private final ExceptionLevel printReqRespLevel;
     private final MessageIdMngUseCase messageIdMngUseCase;
-    private final TimerLoggingUseCase timerLoggingUseCase;
-    private final Boolean enableClassTimerLogger;
+    private final TimerLogger timerLogger;
 
     public ReactiveLogsHandler(EcsPropertiesConfig ecsPropertiesConfig,
                                MessageIdMngUseCase messageIdMngUseCase,
-                               TimerLoggingUseCase timerLoggingUseCase) {
+                               TimerLogger timerLogger) {
         this.ecsPropertiesConfig = ecsPropertiesConfig;
         this.showRequestLogs = ecsPropertiesConfig.getShowRequestLogs();
         this.showResponseLogs = ecsPropertiesConfig.getShowResponseLogs();
         this.printReqRespOnErrorOnlyActive = Boolean.TRUE.equals(ecsPropertiesConfig.getPrintReqRespOnErrorOnly());
         this.printReqRespLevel = ecsPropertiesConfig.getPrintReqRespLevels();
         this.messageIdMngUseCase = messageIdMngUseCase;
-        this.timerLoggingUseCase = timerLoggingUseCase;
-        this.enableClassTimerLogger = ecsPropertiesConfig.getEnableClassTimerLogger();
+        this.timerLogger = timerLogger;
     }
 
     @Override
@@ -66,8 +64,8 @@ public class ReactiveLogsHandler implements WebFilter {
         String requestId = UUID.randomUUID().toString();
 
         // Inicializar timer si está habilitado
-        if (Boolean.TRUE.equals(enableClassTimerLogger) && timerLoggingUseCase != null) {
-            timerLoggingUseCase.initializeTimer(requestId);
+        if (timerLogger != null) {
+            timerLogger.initializeTimer(requestId);
         }
 
         return buildFilterChain(exchange, chain, messageId, requestId)
@@ -106,8 +104,8 @@ public class ReactiveLogsHandler implements WebFilter {
                 .then(chain.filter(mutatedExchange))
                 .doFinally(signalType -> {
                     // Cancelar el timer específico de esta petición cuando se completa
-                    if (Boolean.TRUE.equals(enableClassTimerLogger) && timerLoggingUseCase != null) {
-                        timerLoggingUseCase.cancelTimer(requestId);
+                    if (timerLogger != null) {
+                        timerLogger.cancelTimer(requestId);
                         System.out.println("ReactiveLogsHandler: Timer cancelado para requestId: " + requestId +
                                          " path: " + decoratedRequest.getURI().getPath() + " - SignalType: " + signalType);
                     }
@@ -248,7 +246,7 @@ public class ReactiveLogsHandler implements WebFilter {
     }
 
     private Mono<LogRequest> logRequestTimer(RequestLoggingDecorator request, String messageId, String requestId) {
-        if (Boolean.TRUE.equals(enableClassTimerLogger) && timerLoggingUseCase != null) {
+        if (timerLogger != null) {
             var logRequest = prepareLogRequest(request);
             // Asignar explícitamente el messageId recibido
             if (messageId != null) {
@@ -256,7 +254,7 @@ public class ReactiveLogsHandler implements WebFilter {
             }
             System.out.println("ReactiveLogsHandler: Initializing timer for requestId: " + requestId +
                              " path: " + logRequest.getUrl() + " with messageId: " + logRequest.getMessageId());
-            timerLoggingUseCase.setRequestInfo(logRequest, requestId);
+            timerLogger.setRequestInfo(logRequest, requestId);
             return Mono.just(logRequest);
         }
         return Mono.empty();

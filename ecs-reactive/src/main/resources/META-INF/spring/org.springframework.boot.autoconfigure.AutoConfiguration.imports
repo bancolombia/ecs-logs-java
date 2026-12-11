@@ -1,2 +1,2 @@
-co.com.bancolombia.ecs.application.config.ReactiveClassTimerLoggerConfiguration
+co.com.bancolombia.ecs.infra.config.timerlogger.ReactiveTimerLoggerConfiguration
 

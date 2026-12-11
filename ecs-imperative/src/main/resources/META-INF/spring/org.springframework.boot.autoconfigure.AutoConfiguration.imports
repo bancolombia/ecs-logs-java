@@ -1,2 +1,2 @@
-co.com.bancolombia.ecs.application.config.ImperativeClassTimerLoggerConfiguration
+co.com.bancolombia.ecs.infra.config.timerlogger.ImperativeTimerLoggerConfiguration
 

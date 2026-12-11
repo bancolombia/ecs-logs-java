@@ -1,6 +1,6 @@
 package co.com.bancolombia;
 
-import co.com.bancolombia.ecs.application.ReactiveLogsConfiguration;
+import co.com.bancolombia.ecs.infra.config.reactivelogs.ReactiveLogsConfiguration;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;

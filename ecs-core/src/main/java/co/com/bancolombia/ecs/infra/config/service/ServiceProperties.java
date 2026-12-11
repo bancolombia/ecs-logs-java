@@ -11,5 +11,4 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "spring.application")
 public class ServiceProperties {
     private String name;
-    private Boolean enableClassTimerLogger = Boolean.FALSE;  // Por defecto desactivado
 }

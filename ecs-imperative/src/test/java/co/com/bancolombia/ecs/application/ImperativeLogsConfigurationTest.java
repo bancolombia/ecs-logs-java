@@ -1,14 +1,14 @@
 package co.com.bancolombia.ecs.application;
 
 import co.com.bancolombia.ecs.application.filter.ImperativeLogsHandler;
-import co.com.bancolombia.ecs.infra.config.timerlogger.domain.TimerLoggingUseCase;
+import co.com.bancolombia.ecs.infra.timerlogger.application.TimerLogger;
 import co.com.bancolombia.ecs.infra.config.PrintOnErrorProperties;
 import co.com.bancolombia.ecs.infra.config.managementid.application.MessageIdMngUseCase;
 import co.com.bancolombia.ecs.infra.config.managementid.domain.MessageIdRequestProperties;
 import co.com.bancolombia.ecs.infra.config.sensitive.SensitiveRequestProperties;
 import co.com.bancolombia.ecs.infra.config.sensitive.SensitiveResponseProperties;
 import co.com.bancolombia.ecs.infra.config.service.ServiceProperties;
-import co.com.bancolombia.ecs.infra.logger.ImperativeTimerLogger;
+import co.com.bancolombia.ecs.infra.timerlogger.TimerLoggerImperativeAdapter;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -32,10 +32,10 @@ class ImperativeLogsConfigurationTest {
 
         MessageIdMngUseCase messageIdMngUseCase = new MessageIdMngUseCase(new MessageIdRequestProperties(null));
 
-        TimerLoggingUseCase timerLoggingUseCase = new TimerLoggingUseCase(new ImperativeTimerLogger("TEST", Duration.ofSeconds(5)));
+        TimerLogger timerLogger = new TimerLogger(new TimerLoggerImperativeAdapter("TEST", Duration.ofSeconds(5)));
         ImperativeLogsConfiguration configuration = new ImperativeLogsConfiguration();
         ImperativeLogsHandler handler = configuration.imperativeLogsHandler(
-                serviceProperties, requestProperties, responseProperties, printOnErrorProperties, messageIdMngUseCase, timerLoggingUseCase);
+                serviceProperties, requestProperties, responseProperties, printOnErrorProperties, messageIdMngUseCase, timerLogger);
 
         assertNotNull(handler);
     }

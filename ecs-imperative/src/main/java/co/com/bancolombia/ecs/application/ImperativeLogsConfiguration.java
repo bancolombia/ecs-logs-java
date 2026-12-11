@@ -1,7 +1,7 @@
 package co.com.bancolombia.ecs.application;
 
 import co.com.bancolombia.ecs.application.filter.ImperativeLogsHandler;
-import co.com.bancolombia.ecs.infra.config.timerlogger.domain.TimerLoggingUseCase;
+import co.com.bancolombia.ecs.infra.timerlogger.application.TimerLogger;
 import co.com.bancolombia.ecs.infra.config.EcsPropertiesConfig;
 import co.com.bancolombia.ecs.infra.config.PrintOnErrorProperties;
 import co.com.bancolombia.ecs.infra.config.managementid.application.MessageIdMngUseCase;
@@ -13,6 +13,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.lang.Nullable;
 
 @AutoConfiguration
 public class ImperativeLogsConfiguration {
@@ -25,8 +26,8 @@ public class ImperativeLogsConfiguration {
                                                        SensitiveResponseProperties responseProps,
                                                        PrintOnErrorProperties printOnErrorProperties,
                                                        MessageIdMngUseCase messageIdMngUseCase,
-                                                       TimerLoggingUseCase timerLoggingUseCase) {
+                                                       @Nullable TimerLogger timerLogger) {
         var config = new EcsPropertiesConfig(serviceProps, requestProps, responseProps, printOnErrorProperties);
-        return new ImperativeLogsHandler(config, messageIdMngUseCase, timerLoggingUseCase);
+        return new ImperativeLogsHandler(config, messageIdMngUseCase, timerLogger);
     }
 }

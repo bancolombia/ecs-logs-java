@@ -8,7 +8,7 @@ import co.com.bancolombia.ecs.helpers.HandlerHelper;
 import co.com.bancolombia.ecs.infra.EcsImperativeLogger;
 import co.com.bancolombia.ecs.infra.config.EcsPropertiesConfig;
 import co.com.bancolombia.ecs.model.request.LogRequest;
-import co.com.bancolombia.ecs.infra.config.timerlogger.domain.TimerLoggingUseCase;
+import co.com.bancolombia.ecs.infra.timerlogger.application.TimerLogger;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,20 +41,18 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
     private final boolean printReqRespOnErrorOnlyActive;
     private final ExceptionLevel printReqRespLevel;
     private final MessageIdMngUseCase messageIdMngUseCase;
-    private final TimerLoggingUseCase timerLoggingUseCase;
-    private final Boolean enableClassTimerLogger;
+    private final TimerLogger timerLogger;
 
     public ImperativeLogsHandler(EcsPropertiesConfig ecsPropertiesConfig,
                                  MessageIdMngUseCase messageIdMngUseCase,
-                                 TimerLoggingUseCase timerLoggingUseCase) {
+                                 TimerLogger timerLogger) {
         this.ecsPropertiesConfig = ecsPropertiesConfig;
         this.showRequestLogs = ecsPropertiesConfig.getShowRequestLogs();
         this.showResponseLogs = ecsPropertiesConfig.getShowResponseLogs();
         this.printReqRespOnErrorOnlyActive = Boolean.TRUE.equals(ecsPropertiesConfig.getPrintReqRespOnErrorOnly());
         this.printReqRespLevel = ecsPropertiesConfig.getPrintReqRespLevels();
         this.messageIdMngUseCase = messageIdMngUseCase;
-        this.timerLoggingUseCase = timerLoggingUseCase;
-        this.enableClassTimerLogger = ecsPropertiesConfig.getEnableClassTimerLogger();
+        this.timerLogger = timerLogger;
     }
 
     @Override
@@ -73,9 +71,9 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
         baseLogRequest.setMessageId(resolvedMessageId);
 
         // Inicializar timer si está habilitado y pasar información del request
-        if (Boolean.TRUE.equals(enableClassTimerLogger) && timerLoggingUseCase != null) {
-            timerLoggingUseCase.setRequestInfo(baseLogRequest, requestId);
-            timerLoggingUseCase.initializeTimer(requestId);
+        if (timerLogger != null) {
+            timerLogger.setRequestInfo(baseLogRequest, requestId);
+            timerLogger.initializeTimer(requestId);
         }
 
         if (!printReqRespOnErrorOnlyActive
@@ -100,8 +98,8 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
             wrappedResponse.copyBodyToResponse();
 
             // Cancelar el timer cuando la petición se completa
-            if (Boolean.TRUE.equals(enableClassTimerLogger) && timerLoggingUseCase != null) {
-                timerLoggingUseCase.cancelTimer(requestId);
+            if (timerLogger != null) {
+                timerLogger.cancelTimer(requestId);
                 System.out.println("ImperativeLogsHandler: Timer cancelado para requestId: " + requestId +
                                  " path: " + path);
             }
@@ -124,8 +122,8 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
             chain.doFilter(request, response);
         } finally {
             // Cancelar el timer cuando la petición se completa
-            if (Boolean.TRUE.equals(enableClassTimerLogger) && timerLoggingUseCase != null) {
-                timerLoggingUseCase.cancelTimer(requestId);
+            if (timerLogger != null) {
+                timerLogger.cancelTimer(requestId);
                 System.out.println("ImperativeLogsHandler: Timer cancelado para requestId: " + requestId +
                                  " path: " + request.getRequestURI());
             }

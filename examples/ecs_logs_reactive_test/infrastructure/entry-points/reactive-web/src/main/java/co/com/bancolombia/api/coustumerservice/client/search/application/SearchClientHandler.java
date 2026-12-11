@@ -16,6 +16,10 @@ import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
 import reactor.core.publisher.Mono;
 
+/**
+ * Handler, caso de uso y adapter se registran automáticamente en el TimerLogger
+ * vía AOP (adapter.ecs.logs.timer-logger.ecs_java_enable_timer_logger_aop=true).
+ */
 @Component
 @RequiredArgsConstructor
 public class SearchClientHandler {
@@ -26,7 +30,6 @@ public class SearchClientHandler {
                 .flatMap(contextData -> TransformRequest.fromRequest(request, contextData)
                         .flatMap(searchClientIdentification -> callUseCase(searchClientIdentification, contextData))
                         .flatMap(searchClient -> buildResponse(searchClient, contextData, request)));
-
     }
 
     private Mono<SearchClient> callUseCase(SearchClientIdentification searchClientIdentification,
@@ -47,3 +50,4 @@ public class SearchClientHandler {
                 HttpStatus.OK, serverRequest);
     }
 }
+
