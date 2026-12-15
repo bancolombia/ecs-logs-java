@@ -55,7 +55,6 @@ public class TimerLoggerImperativeAdapter implements TimerLoggerGateway {
         classNames.clear();
         timerTasks.put(timerRequestId, executorService.schedule(
                 () -> logEcsOnTimeout(timerRequestId), timeout.toMillis(), TimeUnit.MILLISECONDS));
-        log.debug("Timer iniciado para requestId: {} en servicio: {}", timerRequestId, serviceName);
     }
 
     @Override

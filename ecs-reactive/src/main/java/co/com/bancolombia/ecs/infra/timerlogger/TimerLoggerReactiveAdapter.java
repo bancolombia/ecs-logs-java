@@ -55,7 +55,6 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
                 })
                 .subscribe();
         timerSubscriptions.put(timerRequestId, subscription);
-        log.debug("Timer iniciado para requestId: {} en servicio: {}", timerRequestId, serviceName);
     }
 
     @Override
@@ -76,7 +75,6 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
         Disposable subscription = timerSubscriptions.remove(requestId);
         if (subscription != null && !subscription.isDisposed()) {
             subscription.dispose();
-            log.debug("Timer cancelado para requestId: {}", requestId);
         }
         requestInfoMap.remove(requestId);
         classNames.clear();
