@@ -48,5 +48,22 @@ public class ReactiveTimerLoggerConfiguration {
     public ReactiveTimerLoggerHandler reactiveTimerLoggerHandler(TimerLogger timerLogger) {
         return new ReactiveTimerLoggerHandler(timerLogger);
     }
+
+    /**
+     * Advisor AOP que registra automáticamente las clases invocadas (handler -> use case -> adapter).
+     * Static + ROLE_INFRASTRUCTURE para que el auto-proxy creator lo detecte antes de crear los beans.
+     */
+    @Bean
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+    @ConditionalOnProperty(name = {TimerLoggerProperties.ENABLE_PROPERTY, TimerLoggerProperties.AOP_ENABLE_PROPERTY},
+            havingValue = "true")
+    public static Advisor timerLoggerClassRegistrarAdvisor(
+            @org.springframework.beans.factory.annotation.Value("${" + TimerLoggerProperties.AOP_BASE_PACKAGE_PROPERTY
+                    + ":" + TimerLoggerProperties.DEFAULT_AOP_BASE_PACKAGE + "}") String basePackage,
+            ObjectProvider<TimerLogger> timerLogger) {
+        TimerLoggerProperties validator = new TimerLoggerProperties();
+        validator.setEcsJavaTimerLoggerAopBasePackage(basePackage);
+        return TimerLoggerAdvisorFactory.create(validator.getAopBasePackage(), timerLogger);
+    }
 }
 

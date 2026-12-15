@@ -39,5 +39,18 @@ public class ImperativeTimerLoggerConfiguration {
     public TimerLogger timerLogger(TimerLoggerGateway timerLoggerGateway) {
         return new TimerLogger(timerLoggerGateway);
     }
+
+    @Bean
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+    @ConditionalOnProperty(name = {TimerLoggerProperties.ENABLE_PROPERTY, TimerLoggerProperties.AOP_ENABLE_PROPERTY},
+            havingValue = "true")
+    public static Advisor timerLoggerClassRegistrarAdvisor(
+            @org.springframework.beans.factory.annotation.Value("${" + TimerLoggerProperties.AOP_BASE_PACKAGE_PROPERTY
+                    + ":" + TimerLoggerProperties.DEFAULT_AOP_BASE_PACKAGE + "}") String basePackage,
+            ObjectProvider<TimerLogger> timerLogger) {
+        TimerLoggerProperties validator = new TimerLoggerProperties();
+        validator.setEcsJavaTimerLoggerAopBasePackage(basePackage);
+        return TimerLoggerAdvisorFactory.create(validator.getAopBasePackage(), timerLogger);
+    }
 }
 
