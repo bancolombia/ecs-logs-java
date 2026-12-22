@@ -1,5 +1,16 @@
 # Changelog
 
+## [v3.0.0](https://github.com/bancolombia/ecs-logs-java/tree/v3.0.0) (2026-12-22)
+
+[Full Changelog](https://github.com/bancolombia/ecs-logs-java/compare/v2.1.7...v3.0.0)
+
+**Merged pull requests:**
+
+- feat!: release Java 25 LTS as 3.0.0 [\#28](https://github.com/bancolombia/ecs-logs-java/pull/28) ([avendanodanny](https://github.com/avendanodanny))
+- feat!: migrate to Java 25 LTS [\#27](https://github.com/bancolombia/ecs-logs-java/pull/27) ([avendanodanny](https://github.com/avendanodanny))
+- chore\(deps\): bump com.fasterxml.jackson.core:jackson-databind from 2.21.5 to 2.21.7 [\#26](https://github.com/bancolombia/ecs-logs-java/pull/26) ([dependabot[bot]](https://github.com/apps/dependabot))
+- fix: publicar siempre la misma versión en com.github y co.com.bancolombia [\#25](https://github.com/bancolombia/ecs-logs-java/pull/25) ([AndreyRivera13](https://github.com/AndreyRivera13))
+
 ## [v2.1.7](https://github.com/bancolombia/ecs-logs-java/tree/v2.1.7) (2026-10-26)
 
 [Full Changelog](https://github.com/bancolombia/ecs-logs-java/compare/v2.1.6...v2.1.7)
