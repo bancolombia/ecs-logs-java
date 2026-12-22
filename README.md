@@ -22,6 +22,10 @@ La librería está compuesta por cuatro módulos principales:
 **Gradle:** Para la gestión de dependencias.\
 **Azure DevOps:** Para pipelines de CI/CD.
 
+## Migración a la versión 3.0.0
+
+La versión `3.0.0` requiere Java 25 LTS o superior. Los proyectos que consuman la librería deben compilar y ejecutarse con Java 25 y Gradle 9.1.0 o superior.
+
 ## Publicación y validación local
 
 Con JDK 25 instalado, publica los módulos en el repositorio Maven local (`~/.m2/repository`):
