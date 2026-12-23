@@ -30,7 +30,8 @@ public class ImperativeTimerLoggerConfiguration {
     public TimerLoggerGateway timerLoggerGateway(TimerLoggerProperties properties,
                                                  ServiceProperties serviceProperties) {
         properties.validateServiceName(serviceProperties.getName());
-        return new TimerLoggerImperativeAdapter(serviceProperties.getName(), properties.getTimeout());
+        return new TimerLoggerImperativeAdapter(serviceProperties.getName(), properties.getTimeout(),
+                properties.getDepth());
     }
 
     @Bean

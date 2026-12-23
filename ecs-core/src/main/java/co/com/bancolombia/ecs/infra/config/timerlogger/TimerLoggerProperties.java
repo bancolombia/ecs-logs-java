@@ -40,6 +40,12 @@ public class TimerLoggerProperties implements InitializingBean {
     public static final String DEFAULT_AOP_BASE_PACKAGE = "co.com.bancolombia";
     public static final String LIBRARY_PACKAGE = "co.com.bancolombia.ecs";
 
+    public static final String DEPTH_PROPERTY = PREFIX + ".ecs_java_timer_logger_depth";
+    public static final String DEFAULT_DEPTH = "4";
+    /** Valor interno que representa "registrar hasta el final de la petición" (configurado como 0000). */
+    public static final int UNLIMITED_DEPTH = 0;
+    private static final Pattern DEPTH = Pattern.compile("^\\d{1,4}$");
+
     private static final Pattern SIMPLE_DURATION = Pattern.compile("^(\\d+)(ms|s|m)$");
     private static final Pattern JAVA_PACKAGE =
             Pattern.compile("^[a-zA-Z_$][\\w$]*(\\.[a-zA-Z_$][\\w$]*)*$");
@@ -51,6 +57,8 @@ public class TimerLoggerProperties implements InitializingBean {
     private String ecsJavaEnableTimerLoggerAop = "false";
     /** Paquete raíz de las clases de la aplicación que se interceptan. */
     private String ecsJavaTimerLoggerAopBasePackage = DEFAULT_AOP_BASE_PACKAGE;
+    /** Registros máximos por petición. Por defecto 4; 0000 = hasta el final de la petición. */
+    private String ecsJavaTimerLoggerDepth = DEFAULT_DEPTH;
 
     @Override
     public void afterPropertiesSet() {
@@ -59,6 +67,7 @@ public class TimerLoggerProperties implements InitializingBean {
 
     public void validate() {
         isEnabled();
+        getDepth();
         getTimeout();
         if (isAopEnabled()) {
             getAopBasePackage();
@@ -75,10 +84,23 @@ public class TimerLoggerProperties implements InitializingBean {
                 ConstantTimerLoggerException.INVALID_AOP_ENABLE_VALUE);
     }
 
+    /**
+     * Profundidad de registro por petición. Si no se configura: 4.
+     * {@code 0000} (o 0) devuelve {@link #UNLIMITED_DEPTH}: se registra hasta el final de la petición.
+     */
+    public int getDepth() {
+        String value = ecsJavaTimerLoggerDepth == null || ecsJavaTimerLoggerDepth.isBlank()
+                ? DEFAULT_DEPTH : ecsJavaTimerLoggerDepth.trim();
+        if (!DEPTH.matcher(value).matches()) {
+            throw new TimerLoggerConfigException(ConstantTimerLoggerException.INVALID_DEPTH,
+                    DEPTH_PROPERTY, ecsJavaTimerLoggerDepth);
+        }
+        return Integer.parseInt(value);
+    }
+
     public String getAopBasePackage() {
         String value = ecsJavaTimerLoggerAopBasePackage == null ? "" : ecsJavaTimerLoggerAopBasePackage.trim();
         if (!JAVA_PACKAGE.matcher(value).matches()) {
-            //TODO documentar en el readme y en la wiki la gestion de la excepcion cuando se detiene el programa por un error de configuracion o solo se desea imprimir un log
             throw new TimerLoggerConfigException(ConstantTimerLoggerException.INVALID_AOP_BASE_PACKAGE,
                     AOP_BASE_PACKAGE_PROPERTY, ecsJavaTimerLoggerAopBasePackage);
         }

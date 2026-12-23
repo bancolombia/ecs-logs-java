@@ -32,7 +32,8 @@ public class ReactiveTimerLoggerConfiguration {
     public TimerLoggerGateway timerLoggerGateway(TimerLoggerProperties properties,
                                                  ServiceProperties serviceProperties) {
         properties.validateServiceName(serviceProperties.getName());
-        return new TimerLoggerReactiveAdapter(serviceProperties.getName(), properties.getTimeout());
+        return new TimerLoggerReactiveAdapter(serviceProperties.getName(), properties.getTimeout(),
+                properties.getDepth());
     }
 
     @Bean

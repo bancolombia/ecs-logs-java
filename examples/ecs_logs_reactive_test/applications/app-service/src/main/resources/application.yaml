@@ -31,6 +31,8 @@ adapter:
         ecs_java_enable_timer_logger_aop: ${ECS_JAVA_ENABLE_TIMER_LOGGER_AOP:true}
         # Paquete raíz interceptado (ECS-TL-006). No puede ser co.com.bancolombia.ecs (ECS-TL-007)
         ecs_java_timer_logger_aop_base_package: co.com.bancolombia
+        # Registros por petición. Por defecto 4. 0000 = hasta el final de la petición (ECS-TL-008)
+        ecs_java_timer_logger_depth: ${ECS_JAVA_TIMER_LOGGER_DEPTH:4}
       request:
         replacement: ""
         patterns: ""

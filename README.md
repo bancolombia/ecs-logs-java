@@ -348,6 +348,62 @@ adapter:
         print-req-resp-level: "BusinessExceptionECS"
 ```
 
+## TimerLogger
+
+Registra las clases recorridas por una petición e imprime un log ECS si la petición supera el timeout.
+**Por defecto está desactivado.**
+
+| Variable | Default | Valores admitidos | Código |
+|---|---|---|---|
+| `ecs_java_enable_timer_logger` | `false` | `true` \| `false` | ECS-TL-001 |
+| `ecs_java_timer_logger_timeout` | `10s` | `500ms`, `10s`, `1m`, ISO-8601. Rango `[100ms - 5m]` | ECS-TL-002 / 003 |
+| `ecs_java_enable_timer_logger_aop` | `false` | `true` \| `false` | ECS-TL-005 |
+| `ecs_java_timer_logger_aop_base_package` | `co.com.bancolombia` | Paquete Java válido, distinto de `co.com.bancolombia.ecs` | ECS-TL-006 / 007 |
+| `ecs_java_timer_logger_depth` | `4` | `1` - `9999`; `0000` = registrar hasta el final de la petición | ECS-TL-008 |
+
+```yaml
+adapter:
+  ecs:
+    logs:
+      timer-logger:
+        ecs_java_enable_timer_logger: true
+        ecs_java_timer_logger_timeout: 10s
+        ecs_java_enable_timer_logger_aop: true
+        ecs_java_timer_logger_aop_base_package: co.com.bancolombia
+        ecs_java_timer_logger_depth: 4
+```
+
+> La profundidad acota la memoria por petición: con `4` se guardan como máximo 4 registros.
+> Con `0000` la lista crece con cada clase distinta invocada hasta que la petición termina.
+
+## Gestión de excepciones de la librería
+
+Todas las excepciones heredan de `LibraryException` (`infra.shared.exceptions`) y llevan un código conocido
+del catálogo (`ConstantLibraryException` para códigos transversales `ECS-LIB-xxx`, `ConstantTimerLoggerException`
+para `ECS-TL-xxx`).
+
+| Tipo | Clase | Cuándo | Efecto |
+|---|---|---|---|
+| Validación | `ValidationException` (ej. `TimerLoggerConfigException`) | Un parámetro tiene un valor fuera de su dominio (`ECS-TL-0xx`) | **Detiene el arranque** de la aplicación (fail-fast) y el build si se valida en pruebas |
+| Característica | `FeatureException` | Falla en tiempo de ejecución de una característica (`ECS-TL-1xx`) | **No detiene el flujo**: se imprime con `PrintLog` |
+
+Los logs que no generan excepción se imprimen centralizados con `PrintLog`:
+
+```java
+PrintLog.print(ConstantTimerLoggerException.NO_CLASSES_REGISTERED, requestId);
+PrintLog.printException(new FeatureException(ConstantTimerLoggerException.TIMER_EXECUTION_ERROR, error, requestId));
+```
+
+Formato estándar: `[CODIGO] [CARACTERISTICA] mensaje`, por ejemplo:
+
+```
+[ECS-TL-102] [TimerLogger] No hay clases registradas al vencer el timeout para requestId: 6f47d9ca-...
+[ECS-TL-008] [TimerLogger] Valor no admitido para 'adapter.ecs.logs.timer-logger.ecs_java_timer_logger_depth': 'abc'. ...
+```
+
+El nivel (`INFO`, `WARNING`, `ERROR`, `CRITICAL`) lo define cada código del catálogo (`LogLevelError`).
+Para agregar un nuevo código: añadirlo al enum de la característica respetando el rango `0xx` (validación) o `1xx` (ejecución).
+
 # Contrato del Esquema de Logs ECS
 
 Definición de la estructura de los logs generados por la Librería de Logging ECS. A continuación, se describe la estructura de los logs para los niveles `INFO` y `ERROR`, especificando los campos, sus tipos de datos y su obligatoriedad.
