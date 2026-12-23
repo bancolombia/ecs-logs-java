@@ -1,5 +1,7 @@
 package co.com.bancolombia.ecs.infra.timerlogger.application;
 
+import co.com.bancolombia.ecs.infra.config.timerlogger.ConstantTimerLoggerException;
+import co.com.bancolombia.ecs.infra.shared.exceptions.ValidationException;
 import co.com.bancolombia.ecs.infra.timerlogger.domain.TimerLoggerGateway;
 import co.com.bancolombia.ecs.model.request.LogRequest;
 import lombok.RequiredArgsConstructor;
@@ -17,9 +19,7 @@ public class TimerLogger {
     private final TimerLoggerGateway timerLoggerGateway;
 
     public void registerClassName(String requestId, String className) {
-        if (className == null || className.isBlank()) {
-            throw new IllegalArgumentException("El nombre de la clase no puede ser nulo o vacío");
-        }
+        validateClassName(requestId, className);
         if (requestId == null || requestId.isBlank()) {
             timerLoggerGateway.addClassName(className);
         } else {
@@ -49,5 +49,12 @@ public class TimerLogger {
     public String getServiceName() {
         return timerLoggerGateway.getServiceName();
     }
+
+    private static void validateClassName(String requestId, String className) {
+        if (className == null || className.isBlank()) {
+            throw new ValidationException(ConstantTimerLoggerException.INVALID_CLASS_NAME, requestId);
+        }
+    }
+
 }
 

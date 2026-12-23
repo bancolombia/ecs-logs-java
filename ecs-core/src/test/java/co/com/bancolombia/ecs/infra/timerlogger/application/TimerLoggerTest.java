@@ -1,5 +1,7 @@
 package co.com.bancolombia.ecs.infra.timerlogger.application;
 
+import co.com.bancolombia.ecs.infra.config.timerlogger.ConstantTimerLoggerException;
+import co.com.bancolombia.ecs.infra.shared.exceptions.ValidationException;
 import co.com.bancolombia.ecs.infra.timerlogger.domain.TimerLoggerGateway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

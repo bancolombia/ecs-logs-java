@@ -32,6 +32,8 @@ public enum ConstantTimerLoggerException implements ExceptionCode {
             "Valor no admitido para '%s': '%s'. No se permite interceptar el paquete de la librería '%s'"),
     INVALID_DEPTH("ECS-TL-008", LogLevelError.CRITICAL,
             "Valor no admitido para '%s': '%s'. Debe ser un entero entre 1 y 9999, o 0000 para registrar hasta el final de la petición"),
+    INVALID_CLASS_NAME("ECS-TL-009", LogLevelError.ERROR,
+            "El nombre de la clase no puede ser nulo o vacío (requestId: %s)"),
 
     TIMER_EXECUTION_ERROR("ECS-TL-101", LogLevelError.ERROR,
             "Error en el timer para requestId: %s"),

@@ -30,6 +30,7 @@ Paquete: `co.com.bancolombia.ecs.infra.shared.exceptions` (ecs-core), reutilizad
 | ECS-TL-006 | CRITICAL | Paquete base AOP inválido |
 | ECS-TL-007 | CRITICAL | Paquete base AOP apunta a la librería |
 | ECS-TL-008 | CRITICAL | `ecs_java_timer_logger_depth` fuera de `1-9999` / `0000` |
+| ECS-TL-009 | ERROR | `TimerLogger.registerClassName` recibe un nombre de clase nulo o vacío |
 | ECS-TL-101 | ERROR | Error durante la ejecución del timer |
 | ECS-TL-102 | WARNING | No hay clases registradas al vencer el timeout |
 
