@@ -69,7 +69,8 @@ public class ReactiveLogsHandler implements WebFilter {
         }
 
         return buildFilterChain(exchange, chain, messageId, requestId)
-                .contextWrite(ctx -> writeMessageIdToContext(ctx, messageId));
+                .contextWrite(ctx -> writeMessageIdToContext(ctx, messageId))
+                .contextWrite(ctx -> ctx.put(TimerLogger.CONTEXT_KEY_REQUEST_ID, requestId));
     }
 
 
@@ -252,8 +253,6 @@ public class ReactiveLogsHandler implements WebFilter {
             if (messageId != null) {
                 logRequest.setMessageId(messageId);
             }
-            System.out.println("ReactiveLogsHandler: Initializing timer for requestId: " + requestId +
-                             " path: " + logRequest.getUrl() + " with messageId: " + logRequest.getMessageId());
             timerLogger.setRequestInfo(logRequest, requestId);
             return Mono.just(logRequest);
         }

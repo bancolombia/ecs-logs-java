@@ -11,7 +11,21 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TimerLogger {
 
+    /** Clave del Reactor Context donde viaja el requestId del timer. */
+    public static final String CONTEXT_KEY_REQUEST_ID = "ecs-timer-logger-request-id";
+
     private final TimerLoggerGateway timerLoggerGateway;
+
+    public void registerClassName(String requestId, String className) {
+        if (className == null || className.isBlank()) {
+            throw new IllegalArgumentException("El nombre de la clase no puede ser nulo o vacío");
+        }
+        if (requestId == null || requestId.isBlank()) {
+            timerLoggerGateway.addClassName(className);
+        } else {
+            timerLoggerGateway.addClassName(requestId, className);
+        }
+    }
 
     public void setRequestInfo(LogRequest logRequest, String requestId) {
         timerLoggerGateway.setRequestInfo(logRequest, requestId);

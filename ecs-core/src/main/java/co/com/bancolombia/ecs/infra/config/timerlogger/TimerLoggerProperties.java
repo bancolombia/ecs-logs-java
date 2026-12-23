@@ -78,6 +78,7 @@ public class TimerLoggerProperties implements InitializingBean {
     public String getAopBasePackage() {
         String value = ecsJavaTimerLoggerAopBasePackage == null ? "" : ecsJavaTimerLoggerAopBasePackage.trim();
         if (!JAVA_PACKAGE.matcher(value).matches()) {
+            //TODO documentar en el readme y en la wiki la gestion de la excepcion cuando se detiene el programa por un error de configuracion o solo se desea imprimir un log
             throw new TimerLoggerConfigException(ConstantTimerLoggerException.INVALID_AOP_BASE_PACKAGE,
                     AOP_BASE_PACKAGE_PROPERTY, ecsJavaTimerLoggerAopBasePackage);
         }

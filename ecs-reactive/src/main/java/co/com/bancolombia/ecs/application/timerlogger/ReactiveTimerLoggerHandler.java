@@ -15,12 +15,12 @@ public class ReactiveTimerLoggerHandler {
 
     /** Registra una clase en el timer activo y continúa el flujo con el mismo valor. */
     public <T> Mono<T> trace(Class<?> clazz, Mono<T> source) {
-        return Mono.fromRunnable(() -> timerLogger.registerClassName(clazz.getName()))
-                .then(source);
+        return registerClassName(clazz.getName()).then(source);
     }
 
     public Mono<Void> registerClassName(String className) {
-        return Mono.fromRunnable(() -> timerLogger.registerClassName(className));
+        return Mono.deferContextual(ctx -> Mono.fromRunnable(() -> timerLogger.registerClassName(
+                ctx.getOrDefault(TimerLogger.CONTEXT_KEY_REQUEST_ID, null), className)));
     }
 
     public String getServiceName() {

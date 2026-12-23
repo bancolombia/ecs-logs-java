@@ -9,6 +9,7 @@ import lombok.Getter;
 @Getter
 public class TimerLoggerConfigException extends IllegalStateException {
 
+    //TODO cambiar el extends a la clase que armamos y para que en el constructor se pueda pasar los levels de locs codigos de error
     private final transient ConstantTimerLoggerException constant;
 
     public TimerLoggerConfigException(ConstantTimerLoggerException constant, Object... args) {

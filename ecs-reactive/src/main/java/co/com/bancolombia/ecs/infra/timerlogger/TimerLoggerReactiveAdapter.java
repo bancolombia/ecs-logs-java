@@ -2,6 +2,7 @@ package co.com.bancolombia.ecs.infra.timerlogger;
 
 import co.com.bancolombia.ecs.infra.EcsReactiveLogger;
 import co.com.bancolombia.ecs.infra.timerlogger.domain.TimerLoggerGateway;
+import co.com.bancolombia.ecs.infra.timerlogger.domain.TimerLoggerRegister;
 import co.com.bancolombia.ecs.model.request.LogRequest;
 import lombok.extern.log4j.Log4j2;
 import reactor.core.Disposable;
@@ -17,25 +18,22 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Adaptador reactivo del dominio TimerLogger (timer no bloqueante con Reactor).
+ * Las clases se acumulan por requestId para aislar peticiones concurrentes.
  */
 @Log4j2
 public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
 
+    //TODO parametro de profundidad de 4 pod default y si se requiere hasta el final seria 000 es decir infinito
     private final String serviceName;
     private final Duration timeout;
+    /** Registro global (fallback cuando no hay requestId en el contexto). */
     private final List<String> classNames = new CopyOnWriteArrayList<>();
+    private final Map<String, List<TimerLoggerRegister>> classNamesByRequest = new ConcurrentHashMap<>();
     private final Map<String, Disposable> timerSubscriptions = new ConcurrentHashMap<>();
     private final Map<String, LogRequest> requestInfoMap = new ConcurrentHashMap<>();
     private volatile LogRequest requestInfo;
 
     public TimerLoggerReactiveAdapter(String serviceName, Duration timeout) {
-        if (serviceName == null || serviceName.isBlank()) {
-            throw new IllegalArgumentException("El nombre del servicio no puede ser nulo o vacío");
-        }
-        if (timeout == null || timeout.isNegative() || timeout.isZero()) {
-            throw new IllegalArgumentException("El timeout debe ser una duración positiva");
-        }
-        //TODO quitar validaciones que ya estan en el core
         this.serviceName = serviceName;
         this.timeout = timeout;
     }
@@ -44,6 +42,7 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
     public synchronized void start(String requestId) {
         String timerRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
         classNames.clear();
+        classNamesByRequest.put(timerRequestId, new CopyOnWriteArrayList<>());
         Disposable subscription = Mono.delay(timeout)
                 .subscribeOn(Schedulers.boundedElastic())
                 .flatMap(ignore -> logEcsOnTimeout(timerRequestId))
@@ -52,6 +51,7 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
                 .doFinally(signalType -> {
                     timerSubscriptions.remove(timerRequestId);
                     requestInfoMap.remove(timerRequestId);
+                    classNamesByRequest.remove(timerRequestId);
                 })
                 .subscribe();
         timerSubscriptions.put(timerRequestId, subscription);
@@ -59,10 +59,26 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
 
     @Override
     public synchronized void addClassName(String className) {
+        appendIfNotLast(classNames, className);
+    }
+
+    @Override
+    public void addClassName(String requestId, String className) {
+        List<String> names = requestId == null ? null : classNamesByRequest.get(requestId);
+        if (names == null) {
+            addClassName(className);
+            return;
+        }
+        synchronized (names) {
+            appendIfNotLast(names, className);
+        }
+    }
+
+    private static void appendIfNotLast(List<String> names, String className) {
         if (className != null && !className.isBlank()) {
             String value = className.trim();
-            if (classNames.isEmpty() || !classNames.get(classNames.size() - 1).equals(value)) {
-                classNames.add(value);
+            if (names.isEmpty() || !names.get(names.size() - 1).equals(value)) {
+                names.add(value);
             }
         }
     }
@@ -77,6 +93,7 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
             subscription.dispose();
         }
         requestInfoMap.remove(requestId);
+        classNamesByRequest.remove(requestId);
         classNames.clear();
     }
 
@@ -99,9 +116,10 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
     }
 
     private Mono<Void> logEcsOnTimeout(String requestId) {
-        String additionalDetails = String.join(" -> ", classNames);
+        List<String> requestClasses = classNamesByRequest.get(requestId);
+        List<String> source = requestClasses != null && !requestClasses.isEmpty() ? requestClasses : classNames;
+        String additionalDetails = String.join(" -> ", source);
         if (additionalDetails.isBlank()) {
-            log.warn("No hay clases registradas al vencer el timeout para requestId: {}", requestId);
             return Mono.empty();
         }
         LogRequest request = requestInfoMap.getOrDefault(requestId, this.requestInfo);
