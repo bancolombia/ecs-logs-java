@@ -6,9 +6,7 @@ import lombok.ToString;
 
 import java.time.LocalDateTime;
 
-/**
- * Registro inmutable de una clase invocada durante una petición.
- */
+
 @Getter
 @ToString
 @RequiredArgsConstructor

@@ -3,9 +3,6 @@ package co.com.bancolombia.ecs.infra.shared.exceptions;
 import co.com.bancolombia.ecs.infra.shared.printlogs.LogLevelError;
 import lombok.Getter;
 
-/**
- * Raíz de las excepciones de la librería ECS. Toda excepción lleva un código conocido.
- */
 @Getter
 public abstract class LibraryException extends RuntimeException {
 

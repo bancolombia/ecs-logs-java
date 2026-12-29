@@ -42,22 +42,17 @@ public class TimerLoggerProperties implements InitializingBean {
 
     public static final String DEPTH_PROPERTY = PREFIX + ".ecs_java_timer_logger_depth";
     public static final String DEFAULT_DEPTH = "4";
-    /** Valor interno que representa "registrar hasta el final de la petición" (configurado como 0000). */
-    public static final int UNLIMITED_DEPTH = 0;
+    public static final int UNLIMITED_DEPTH = 0000;
     private static final Pattern DEPTH = Pattern.compile("^\\d{1,4}$");
 
     private static final Pattern SIMPLE_DURATION = Pattern.compile("^(\\d+)(ms|s|m)$");
     private static final Pattern JAVA_PACKAGE =
             Pattern.compile("^[a-zA-Z_$][\\w$]*(\\.[a-zA-Z_$][\\w$]*)*$");
 
-    /** Se recibe como String para validar el dominio y emitir un código conocido. */
     private String ecsJavaEnableTimerLogger = "false";
     private String ecsJavaTimerLoggerTimeout = "10s";
-    /** Registro automático de clases vía AOP (por defecto desactivado). */
     private String ecsJavaEnableTimerLoggerAop = "false";
-    /** Paquete raíz de las clases de la aplicación que se interceptan. */
     private String ecsJavaTimerLoggerAopBasePackage = DEFAULT_AOP_BASE_PACKAGE;
-    /** Registros máximos por petición. Por defecto 4; 0000 = hasta el final de la petición. */
     private String ecsJavaTimerLoggerDepth = DEFAULT_DEPTH;
 
     @Override
@@ -84,10 +79,6 @@ public class TimerLoggerProperties implements InitializingBean {
                 ConstantTimerLoggerException.INVALID_AOP_ENABLE_VALUE);
     }
 
-    /**
-     * Profundidad de registro por petición. Si no se configura: 4.
-     * {@code 0000} (o 0) devuelve {@link #UNLIMITED_DEPTH}: se registra hasta el final de la petición.
-     */
     public int getDepth() {
         String value = ecsJavaTimerLoggerDepth == null || ecsJavaTimerLoggerDepth.isBlank()
                 ? DEFAULT_DEPTH : ecsJavaTimerLoggerDepth.trim();

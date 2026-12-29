@@ -24,9 +24,9 @@ adapter:
         enable_auto_register_message_id: true
       timer-logger:
         # Feature TimerLogger. Por defecto: false. Valores admitidos: true | false (ECS-TL-001)
-        ecs_java_enable_timer_logger: ${ECS_JAVA_ENABLE_TIMER_LOGGER:verdadero}
+        ecs_java_enable_timer_logger: ${ECS_JAVA_ENABLE_TIMER_LOGGER:true}
         # Formatos: 500ms | 10s | 1m | ISO-8601 (ECS-TL-002). Rango [100ms - 5m] (ECS-TL-003)
-        ecs_java_timer_logger_timeout: ${ECS_JAVA_TIMER_LOGGER_TIMEOUT:FF}
+        ecs_java_timer_logger_timeout: ${ECS_JAVA_TIMER_LOGGER_TIMEOUT:10s}
         # Registro automático de clases vía AOP. Por defecto: false (ECS-TL-005)
         ecs_java_enable_timer_logger_aop: ${ECS_JAVA_ENABLE_TIMER_LOGGER_AOP:true}
         # Paquete raíz interceptado (ECS-TL-006). No puede ser co.com.bancolombia.ecs (ECS-TL-007)

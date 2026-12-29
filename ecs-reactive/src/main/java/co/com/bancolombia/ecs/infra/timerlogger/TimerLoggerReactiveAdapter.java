@@ -16,10 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Adaptador reactivo del dominio TimerLogger (timer no bloqueante con Reactor).
- * Los datos de cada petición se aíslan en un {@link TimerLoggerRequestData} acotado por la profundidad.
- */
+
 public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
 
     public static final int DEFAULT_DEPTH = 4;
@@ -27,7 +24,6 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
     private final String serviceName;
     private final Duration timeout;
     private final int depth;
-    /** Registro global (fallback cuando no hay requestId en el contexto). */
     private final TimerLoggerRequestData globalData;
     private final Map<String, TimerLoggerRequestData> dataByRequest = new ConcurrentHashMap<>();
     private final Map<String, Disposable> timerSubscriptions = new ConcurrentHashMap<>();
@@ -37,12 +33,6 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
     }
 
     public TimerLoggerReactiveAdapter(String serviceName, Duration timeout, int depth) {
-        if (serviceName == null || serviceName.isBlank()) {
-            throw new IllegalArgumentException("El nombre del servicio no puede ser nulo o vacío");
-        }
-        if (timeout == null || timeout.isNegative() || timeout.isZero()) {
-            throw new IllegalArgumentException("El timeout debe ser una duración positiva");
-        }
         this.serviceName = serviceName;
         this.timeout = timeout;
         this.depth = depth;
@@ -99,10 +89,6 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
     @Override
     public Duration getTimeout() {
         return timeout;
-    }
-
-    public int getDepth() {
-        return depth;
     }
 
     @Override

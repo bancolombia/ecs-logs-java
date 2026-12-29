@@ -6,21 +6,16 @@ import lombok.experimental.UtilityClass;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-/**
- * Punto único para imprimir los logs internos de la librería que NO interrumpen el flujo.
- * Formato: {@code [CODIGO] [CARACTERISTICA] mensaje}.
- */
+
 @UtilityClass
 public class PrintLog {
 
     private static final Logger LOG = LogManager.getLogger("co.com.bancolombia.ecs");
 
-    /** Imprime un evento catalogado sin excepción asociada. */
     public static void print(ExceptionCode code, Object... args) {
         write(code.getLevel(), code.format(args), null);
     }
 
-    /** Imprime una excepción de la librería sin propagarla. */
     public static void printException(LibraryException exception) {
         write(exception.getLevel(), exception.getMessage(), exception.getCause());
     }

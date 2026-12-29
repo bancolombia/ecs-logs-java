@@ -66,8 +66,19 @@ public class TimerLoggerRequestData {
         return List.copyOf(registers);
     }
 
-    /** Traza en formato {@code ClaseA -> ClaseB -> ClaseC}. */
+
     public synchronized String toTrace() {
+        //TODO [0:{timestamp:10,package,clase1.metodo},]
+        //TODO [timestamp:10|usecase.delegateexception.management.create.delegate|CreateDelegateV2UseCase.createDelegateValidations]
+        // La impresion debe salir en el orden del timestamp, garantizar el orden (clave el timestamp y el texto como valor)
+
+
+        //TODO {"100000001":"CreateDelegateV2UseCase.createDelegateValidations",
+        //      "1798128000":"CreateDelegateV2UseCase.validateDelegateRequest",
+        //      "1798128001":"CreateDelegateV2UseCase.validateOptionalIdentity",
+        //      "1798128002":"CreateDelegateV2UseCase.validateExistAidInNaturalPersonOrJuridicPerson"}
+        // etiquetas de json para garantizar el orden
+        // solo se debe hacer al momento de imprimir el log para no llenarnos de estructuras
         return registers.stream().map(TimerLoggerRegister::getClassName).collect(Collectors.joining(SEPARATOR));
     }
 

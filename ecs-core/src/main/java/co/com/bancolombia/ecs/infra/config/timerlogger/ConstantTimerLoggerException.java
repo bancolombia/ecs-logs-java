@@ -5,13 +5,7 @@ import co.com.bancolombia.ecs.infra.shared.printlogs.LogLevelError;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-/**
- * Catálogo de códigos del feature TimerLogger.
- * <ul>
- *   <li>ECS-TL-0xx: validación del dominio de valores (ValidationException, detiene el arranque).</li>
- *   <li>ECS-TL-1xx: fallas en tiempo de ejecución (FeatureException / PrintLog, no detienen el flujo).</li>
- * </ul>
- */
+
 @Getter
 @RequiredArgsConstructor
 public enum ConstantTimerLoggerException implements ExceptionCode {
