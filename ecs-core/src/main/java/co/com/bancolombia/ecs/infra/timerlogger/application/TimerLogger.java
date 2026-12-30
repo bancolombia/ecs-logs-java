@@ -36,7 +36,6 @@ public class TimerLogger {
         registerMethod(requestId, className, null);
     }
 
-    /** Registra la ejecución Clase.metodo; el timestamp se asigna en el dominio. */
     public void registerMethod(String requestId, String className, String methodName) {
         if (className == null || className.isBlank()) {
             PrintLog.printException(new ValidationException(ConstantLibraryException.INVALID_CLASS_NAME, requestId));

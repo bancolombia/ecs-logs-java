@@ -15,17 +15,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Role;
 import org.springframework.core.env.Environment;
 
-/**
- * Configuración (infra/config) del feature TimerLogger para la librería imperativa.
- * <p>El consumidor solo configura el application.yaml; el timer lo gestiona el WebFilter
- * y las clases se registran por AOP. El adaptador no es reemplazable por el consumidor.</p>
- */
+
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @EnableConfigurationProperties(TimerLoggerProperties.class)
 public class ImperativeTimerLoggerConfiguration {
 
-    /** Bean propio solo para que Spring invoque {@code shutdown} del scheduler al cerrar el contexto. */
     @Bean(destroyMethod = "shutdown")
     @ConditionalOnProperty(name = TimerLoggerProperties.ENABLE_PROPERTY, havingValue = "true")
     public TimerLoggerImperativeAdapter timerLoggerImperativeAdapter(TimerLoggerProperties properties,
@@ -41,11 +36,7 @@ public class ImperativeTimerLoggerConfiguration {
         return new TimerLogger(timerLoggerImperativeAdapter);
     }
 
-    /**
-     * Advisor AOP que registra automáticamente las clases invocadas.
-     * Static + ROLE_INFRASTRUCTURE para que el auto-proxy creator lo detecte antes de crear los beans;
-     * por ser static el paquete base se lee del {@link Environment} y no con {@code @Value}.
-     */
+
     @Bean
     @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
     @ConditionalOnProperty(name = {TimerLoggerProperties.ENABLE_PROPERTY, TimerLoggerProperties.AOP_ENABLE_PROPERTY},

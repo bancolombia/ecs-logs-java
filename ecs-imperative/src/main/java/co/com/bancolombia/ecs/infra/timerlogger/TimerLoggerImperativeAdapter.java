@@ -16,11 +16,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Adaptador imperativo del dominio TimerLogger (ScheduledExecutorService).
- * <p>Uso interno: solo lo crea {@code ImperativeTimerLoggerConfiguration} con valores ya validados
- * por {@code TimerLoggerProperties}; el requestId lo genera siempre el WebFilter.</p>
- */
+
 public class TimerLoggerImperativeAdapter implements TimerLoggerGateway {
 
     private static final long SHUTDOWN_WAIT_SECONDS = 5;
