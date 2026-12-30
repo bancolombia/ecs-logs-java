@@ -41,7 +41,6 @@ public class TimerLoggerImperativeAdapter implements TimerLoggerGateway {
         this.executorService = executor;
     }
 
-    /** requestId ya validado por el dominio (TimerLoggerRequestId) en el caso de uso. */
     @Override
     public void start(String requestId) {
         if (dataByRequest.putIfAbsent(requestId, new TimerLoggerRequestData(requestId, depth)) != null) {

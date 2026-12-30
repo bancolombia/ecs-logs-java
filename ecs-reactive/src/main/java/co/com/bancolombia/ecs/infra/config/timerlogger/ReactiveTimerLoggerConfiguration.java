@@ -15,14 +15,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Role;
-import org.springframework.core.env.Environment;
 
-/**
- * Configuración (infra/config) del feature TimerLogger para la librería reactiva.
- * <p>El consumidor solo configura el application.yaml. El timer lo gestiona el WebFilter y las clases
- * se registran por AOP ({@code ecs_java_enable_timer_logger_aop: true}) o, como alternativa manual,
- * inyectando {@link ReactiveTimerLoggerHandler}. El adaptador no es reemplazable por el consumidor.</p>
- */
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
 @EnableConfigurationProperties(TimerLoggerProperties.class)
@@ -36,17 +29,13 @@ public class ReactiveTimerLoggerConfiguration {
                 properties.getTimeout(), properties.getDepth()));
     }
 
-    /** Alternativa manual a AOP para registrar clases dentro de pipelines Reactor. */
     @Bean
     @ConditionalOnProperty(name = TimerLoggerProperties.ENABLE_PROPERTY, havingValue = "true")
     public ReactiveTimerLoggerHandler reactiveTimerLoggerHandler(TimerLogger timerLogger) {
         return new ReactiveTimerLoggerHandler(timerLogger);
     }
 
-    /**
-     * Advisor AOP que registra automáticamente las clases invocadas (handler -> use case -> adapter).
-     * Static + ROLE_INFRASTRUCTURE para que el auto-proxy creator lo detecte antes de crear los beans.
-     */
+
     @Bean
     @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
     @ConditionalOnProperty(name = {TimerLoggerProperties.ENABLE_PROPERTY, TimerLoggerProperties.AOP_ENABLE_PROPERTY},

@@ -7,10 +7,6 @@ import org.springframework.aop.aspectj.AspectJExpressionPointcut;
 import org.springframework.aop.support.DefaultPointcutAdvisor;
 import org.springframework.beans.factory.ObjectProvider;
 
-/**
- * Construye el Advisor AOP del TimerLogger a partir del paquete base configurado.
- * Reutilizado por las librerías reactiva e imperativa.
- */
 public final class TimerLoggerAdvisorFactory {
 
     private TimerLoggerAdvisorFactory() {

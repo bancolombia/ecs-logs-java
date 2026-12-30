@@ -2,6 +2,7 @@ package co.com.bancolombia.ecs.infra.config.timerlogger;
 
 import co.com.bancolombia.ecs.infra.shared.exceptions.ConstantLibraryException;
 import co.com.bancolombia.ecs.infra.shared.exceptions.ValidationException;
+import co.com.bancolombia.ecs.infra.timerlogger.domain.TimerLoggerRequestData;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.beans.factory.InitializingBean;
@@ -13,18 +14,6 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Configuración del feature TimerLogger (nombramiento según manifiesto ECS).
- *
- * <pre>
- * adapter:
- *   ecs:
- *     logs:
- *       timer-logger:
- *         ecs_java_enable_timer_logger: false   # por defecto desactivado
- *         ecs_java_timer_logger_timeout: 10s    # rango [100ms - 5m]
- * </pre>
- */
 @Getter
 @Setter
 @ConfigurationProperties(prefix = TimerLoggerProperties.PREFIX)
@@ -44,7 +33,7 @@ public class TimerLoggerProperties implements InitializingBean {
 
     public static final String DEPTH_PROPERTY = PREFIX + ".ecs_java_timer_logger_depth";
     public static final String DEFAULT_DEPTH = "4";
-    public static final int UNLIMITED_DEPTH = 0000;
+    public static final String UNLIMITED_DEPTH = "0000";
     private static final Pattern DEPTH = Pattern.compile("^\\d{1,4}$");
 
     private static final Pattern SIMPLE_DURATION = Pattern.compile("^(\\d+)(ms|s|m)$");
@@ -84,7 +73,10 @@ public class TimerLoggerProperties implements InitializingBean {
     public int getDepth() {
         String value = ecsJavaTimerLoggerDepth == null || ecsJavaTimerLoggerDepth.isBlank()
                 ? DEFAULT_DEPTH : ecsJavaTimerLoggerDepth.trim();
-        if (!DEPTH.matcher(value).matches()) {
+        if (UNLIMITED_DEPTH.equals(value)) {
+            return TimerLoggerRequestData.UNLIMITED_DEPTH;
+        }
+        if (!DEPTH.matcher(value).matches() || Integer.parseInt(value) == 0) {
             throw new ValidationException(ConstantLibraryException.INVALID_DEPTH,
                     DEPTH_PROPERTY, ecsJavaTimerLoggerDepth);
         }

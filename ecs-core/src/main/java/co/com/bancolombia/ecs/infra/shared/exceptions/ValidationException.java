@@ -6,8 +6,5 @@ public class ValidationException extends LibraryException {
         super(exceptionCode, null, args);
     }
 
-    public ValidationException(ExceptionCode exceptionCode, Throwable cause, Object... args) {
-        super(exceptionCode, cause, args);
-    }
 }
 

@@ -12,17 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * Datos de la característica TimerLogger para una petición: información del request
- * y los métodos ejecutados (clase.método + timestamp), limitados por la profundidad configurada.
- * <p>
- * depth &gt; 0: se almacenan como máximo {@code depth} registros (memoria acotada).<br>
- * depth = 0 (configurado como 0000): se registra hasta el final de la petición.
- * <p>
- * Formato de salida (ordenado por timestamp):
- * <pre>{"1798128000000001":"CreateDelegateV2UseCase.createDelegateValidations",
- *  "1798128000000002":"CreateDelegateV2UseCase.validateDelegateRequest"}</pre>
- */
+
 public class TimerLoggerRequestData {
 
     public static final int UNLIMITED_DEPTH = 0;
@@ -37,7 +27,6 @@ public class TimerLoggerRequestData {
     @Getter
     private volatile LogRequest requestInfo;
 
-    /** depth ya validado por TimerLoggerProperties (0..9999). */
     public TimerLoggerRequestData(String requestId, int depth) {
         this.requestId = requestId;
         this.depth = depth;

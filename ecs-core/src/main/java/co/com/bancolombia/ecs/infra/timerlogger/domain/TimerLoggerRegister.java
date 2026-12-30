@@ -4,11 +4,6 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
 
-/**
- * Registro de una ejecución de método dentro de una petición.
- * Solo guarda el nombre simple de la clase, el método y el timestamp (epoch en microsegundos);
- * el formato de salida se construye únicamente al imprimir el log.
- */
 @Getter
 @ToString
 @RequiredArgsConstructor
@@ -25,7 +20,6 @@ public class TimerLoggerRegister {
         return new TimerLoggerRegister(simpleName(className), methodName, timestamp);
     }
 
-    /** Valor a imprimir: {@code Clase.metodo} o solo {@code Clase} si no hay método. */
     public String toTraceValue() {
         return methodName == null || methodName.isBlank() ? className : className + PACKAGE_SEPARATOR + methodName;
     }

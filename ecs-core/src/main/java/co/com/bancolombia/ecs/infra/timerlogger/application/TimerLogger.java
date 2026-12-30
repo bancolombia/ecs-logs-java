@@ -11,18 +11,9 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.function.Consumer;
 
-/**
- * Caso de uso del dominio TimerLogger (infraestructura ECS-CORE).
- * <p>Solo lo instancia la autoconfiguración de la librería y lo consumen el WebFilter,
- * el interceptor AOP y {@code ReactiveTimerLoggerHandler} (alternativa manual a AOP).</p>
- * <p>Es la única frontera del feature: los errores en tiempo de ejecución <b>no detienen</b> la
- * aplicación ni el flujo de negocio; se imprimen con {@link PrintLog} y se descartan.
- * Los errores de configuración se validan antes, en {@code TimerLoggerProperties} (fail-fast).</p>
- */
 @RequiredArgsConstructor
 public class TimerLogger {
 
-    /** Clave del Reactor Context donde viaja el requestId del timer. */
     public static final String CONTEXT_KEY_REQUEST_ID = "ecs-timer-logger-request-id";
 
     private final TimerLoggerGateway timerLoggerGateway;
@@ -55,11 +46,6 @@ public class TimerLogger {
         return timerLoggerGateway.getServiceName();
     }
 
-    /**
-     * Punto único de entrada del feature: valida el requestId con el value object de dominio
-     * {@link TimerLoggerRequestId}. Si falta, emite la alerta MISSING_REQUEST_ID y no ejecuta la acción;
-     * así los adaptadores siempre reciben un requestId válido.
-     */
     private static void execute(String rawRequestId, Consumer<String> action) {
         String requestId;
         try {

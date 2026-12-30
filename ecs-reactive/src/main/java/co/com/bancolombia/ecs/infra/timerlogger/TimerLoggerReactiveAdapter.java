@@ -15,11 +15,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Adaptador reactivo del dominio TimerLogger (Mono.delay).
- * <p>Uso interno: solo lo crea {@code ReactiveTimerLoggerConfiguration} con valores ya validados
- * por {@code TimerLoggerProperties}; el requestId lo genera siempre el WebFilter.</p>
- */
+
 public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
 
     private final String serviceName;
@@ -34,7 +30,6 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
         this.depth = depth;
     }
 
-    /** requestId ya validado por el dominio (TimerLoggerRequestId) en el caso de uso. */
     @Override
     public void start(String requestId) {
         if (dataByRequest.putIfAbsent(requestId, new TimerLoggerRequestData(requestId, depth)) != null) {
