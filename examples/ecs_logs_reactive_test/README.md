@@ -135,8 +135,8 @@ subprojects {
     compileJava.dependsOn validateStructure
 
     java {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        sourceCompatibility = JavaVersion.VERSION_25
+        targetCompatibility = JavaVersion.VERSION_25
     }
 
     test {
@@ -181,4 +181,3 @@ Ejemplo:
 Finalmente Agregar la configuración `@Import(ReactiveLogsConfiguration.class)` en la clase principal del proyecto:
 
 ![Code](/docs/ReactiveLogsConfiguration-implementation-mainapplication.png)
-

@@ -18,9 +18,39 @@ La librería está compuesta por cuatro módulos principales:
 
 ## **Prerrequisitos**
 
-**Java:** Versión 21 o superior.\
+**Java:** Versión 25 LTS o superior.\
 **Gradle:** Para la gestión de dependencias.\
 **Azure DevOps:** Para pipelines de CI/CD.
+
+## Migración a la versión 3.0.0
+
+La versión `3.0.0` requiere Java 25 LTS o superior. Los proyectos que consuman la librería deben compilar y ejecutarse con Java 25 y Gradle 9.1.0 o superior.
+
+## Publicación y validación local
+
+Con JDK 25 instalado, publica los módulos en el repositorio Maven local (`~/.m2/repository`):
+
+```bash
+./gradlew clean publishToMavenLocal -Pversion=3.0.0
+```
+
+Después, compila el ejemplo reactivo usando esa versión local:
+
+```bash
+./gradlew -p examples/ecs_logs_reactive_test clean build
+```
+
+Esto no publica artefactos en Maven Central ni en el repositorio interno.
+
+Para validar también las pruebas de mutación y los reportes que genera CI:
+
+```bash
+./gradlew clean build jacocoMergedReport --no-daemon --continue -Denv.ci=true
+```
+
+La configuración compartida de los módulos utiliza PIT 1.20.1 (ASM 9.8) y
+JaCoCo 0.8.14 para analizar bytecode de Java 25. La versión del motor PIT
+se configura en `main.gradle`, independientemente de la versión del plugin Gradle.
 
 ## Uso en Proyectos generados con Scaffold
 
@@ -39,8 +69,8 @@ subprojects {
 	compileJava.dependsOn validateStructure  
 
 	java {  
-	   sourceCompatibility = JavaVersion.VERSION_21 
-	   targetCompatibility = JavaVersion.VERSION_21  
+	   sourceCompatibility = JavaVersion.VERSION_25
+	   targetCompatibility = JavaVersion.VERSION_25
 	}  
 
 	//build.dependsOn 'pitest'  

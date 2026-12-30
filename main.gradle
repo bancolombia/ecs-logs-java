@@ -80,7 +80,7 @@ subprojects {
                 'co.com.bancolombia.ecs.domain.middleware.*',
                 'co.com.bancolombia.ecs.infra.config.*'
         ]
-        pitestVersion = '1.17.1'
+        pitestVersion = '1.20.1'
         verbose = false
         outputFormats = ['XML', 'HTML']
         threads = 8
@@ -88,7 +88,7 @@ subprojects {
         useClasspathFile = true
         timestampedReports = false
         fileExtensionsToFilter.addAll('xml', 'orbit')
-        junit5PluginVersion = '1.2.1'
+        junit5PluginVersion = '1.2.2'
         failWhenNoMutations = false
         jvmArgs = ["-XX:+AllowRedefinitionToAddDeleteMethods"]
     }
@@ -102,6 +102,10 @@ subprojects {
 
     test.finalizedBy(project.tasks.jacocoTestReport)
 
+
+    jacoco {
+        toolVersion = rootProject.jacocoVersion
+    }
 
     jacocoTestReport {
         dependsOn = [test, 'pitest']
@@ -123,8 +127,8 @@ subprojects {
     java {
         withJavadocJar()
         withSourcesJar()
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        sourceCompatibility = JavaVersion.VERSION_25
+        targetCompatibility = JavaVersion.VERSION_25
     }
 
     tasks.withType(JavaCompile).configureEach {
@@ -261,5 +265,5 @@ pitestReportAggregate {
 }
 
 tasks.named('wrapper') {
-    gradleVersion = '8.13'
+    gradleVersion = '9.1.0'
 }

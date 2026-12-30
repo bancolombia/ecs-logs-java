@@ -23,8 +23,8 @@ public class LoggerEcsInitializer {
     private static final String START_CODE_40X = "40";
     private static final String START_CODE_20X = "20";
     private static final String VERSION_MESSAGE = "This application is built with Spring Boot {} and requires Java {}";
-    private static final String SB_VERSION = "4.0.2";
-    private static final String JAVA_VERSION = "21";
+    private static final String SB_VERSION = "4.1.1";
+    private static final String JAVA_VERSION = "25";
     public static final Pattern ERROR_CODE_REGEX = Pattern.compile("^[\\w\\-]+$");
 
     public LoggerEcsInitializer(SamplingConfig samplingConfig,
