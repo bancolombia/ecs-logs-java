@@ -60,10 +60,8 @@ public class ReactiveLogsHandler implements WebFilter {
             exchange.getAttributes().put(ContextECS.KEY_MESSAGE_ID, messageId);
         }
 
-        // Generar requestId único para esta petición
         String requestId = UUID.randomUUID().toString();
 
-        // Inicializar timer si está habilitado
         if (timerLogger != null) {
             timerLogger.initializeTimer(requestId);
         }
@@ -104,7 +102,6 @@ public class ReactiveLogsHandler implements WebFilter {
         return logRequestTimer(decoratedRequest, messageId, requestId)
                 .then(chain.filter(mutatedExchange))
                 .doFinally(signalType -> {
-                    // Cancelar el timer específico de esta petición cuando se completa
                     if (timerLogger != null) {
                         timerLogger.cancelTimer(requestId);
                     }
@@ -247,7 +244,6 @@ public class ReactiveLogsHandler implements WebFilter {
     private Mono<LogRequest> logRequestTimer(RequestLoggingDecorator request, String messageId, String requestId) {
         if (timerLogger != null) {
             var logRequest = prepareLogRequest(request);
-            // Asignar explícitamente el messageId recibido
             if (messageId != null) {
                 logRequest.setMessageId(messageId);
             }

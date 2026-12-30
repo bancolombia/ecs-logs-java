@@ -63,14 +63,11 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
             ContextECS.setMessageId(resolvedMessageId);
         }
 
-        // Generar requestId único para esta petición
         String requestId = UUID.randomUUID().toString();
 
-        // Crear LogRequest base para capturar información del request
         LogRequest baseLogRequest = new LogRequest();
         baseLogRequest.setMessageId(resolvedMessageId);
 
-        // Inicializar timer si está habilitado y pasar información del request
         if (timerLogger != null) {
             timerLogger.setRequestInfo(baseLogRequest, requestId);
             timerLogger.initializeTimer(requestId);
@@ -97,7 +94,6 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
             handleRequestOrError(wrappedRequest, wrappedResponse);
             wrappedResponse.copyBodyToResponse();
 
-            // Cancelar el timer cuando la petición se completa
             if (timerLogger != null) {
                 timerLogger.cancelTimer(requestId);
             }
@@ -119,7 +115,6 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
         try {
             chain.doFilter(request, response);
         } finally {
-            // Cancelar el timer cuando la petición se completa
             if (timerLogger != null) {
                 timerLogger.cancelTimer(requestId);
             }

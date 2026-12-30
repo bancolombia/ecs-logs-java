@@ -1,7 +1,7 @@
 package co.com.bancolombia.ecs.infra.timerlogger;
 
 import co.com.bancolombia.ecs.infra.EcsReactiveLogger;
-import co.com.bancolombia.ecs.infra.config.timerlogger.ConstantTimerLoggerException;
+import co.com.bancolombia.ecs.infra.shared.exceptions.ConstantLibraryException;
 import co.com.bancolombia.ecs.infra.shared.exceptions.FeatureException;
 import co.com.bancolombia.ecs.infra.shared.printlogs.PrintLog;
 import co.com.bancolombia.ecs.infra.timerlogger.domain.TimerLoggerGateway;
@@ -45,9 +45,8 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
         Disposable subscription = Mono.delay(timeout, Schedulers.boundedElastic())
                 .flatMap(ignore -> logEcsOnTimeout(requestId))
                 .onErrorResume(error -> {
-                    // Se ejecuta fuera del flujo de la petición: se imprime y no se propaga
                     PrintLog.printException(new FeatureException(
-                            ConstantTimerLoggerException.TIMER_EXECUTION_ERROR, error, requestId));
+                            ConstantLibraryException.TIMER_EXECUTION_ERROR, error, requestId));
                     return Mono.empty();
                 })
                 .doFinally(signalType -> release(requestId))
@@ -93,7 +92,7 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
         TimerLoggerRequestData data = dataByRequest.get(requestId);
         TimerLoggerRequestData source = data != null && !data.isEmpty() ? data : globalData;
         if (source.isEmpty()) {
-            PrintLog.print(ConstantTimerLoggerException.NO_CLASSES_REGISTERED, requestId);
+            PrintLog.print(ConstantLibraryException.NO_CLASSES_REGISTERED, requestId);
             return Mono.empty();
         }
         LogRequest request = data != null && data.getRequestInfo() != null

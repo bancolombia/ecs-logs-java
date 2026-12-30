@@ -379,19 +379,19 @@ adapter:
 ## Gestión de excepciones de la librería
 
 Todas las excepciones heredan de `LibraryException` (`infra.shared.exceptions`) y llevan un código conocido
-del catálogo (`ConstantLibraryException` para códigos transversales `ECS-LIB-xxx`, `ConstantTimerLoggerException`
+del catálogo (`ConstantLibraryException` para códigos transversales `ECS-LIB-xxx`, `ConstantLibraryException`
 para `ECS-TL-xxx`).
 
 | Tipo | Clase | Cuándo | Efecto |
 |---|---|---|---|
-| Validación | `ValidationException` (ej. `TimerLoggerConfigException`) | Un parámetro tiene un valor fuera de su dominio (`ECS-TL-0xx`) | **Detiene el arranque** de la aplicación (fail-fast) y el build si se valida en pruebas |
+| Validación | `ValidationException` (ej. `ValidationException`) | Un parámetro tiene un valor fuera de su dominio (`ECS-TL-0xx`) | **Detiene el arranque** de la aplicación (fail-fast) y el build si se valida en pruebas |
 | Característica | `FeatureException` | Falla en tiempo de ejecución de una característica (`ECS-TL-1xx`) | **No detiene el flujo**: se imprime con `PrintLog` |
 
 Los logs que no generan excepción se imprimen centralizados con `PrintLog`:
 
 ```java
-PrintLog.print(ConstantTimerLoggerException.NO_CLASSES_REGISTERED, requestId);
-PrintLog.printException(new FeatureException(ConstantTimerLoggerException.TIMER_EXECUTION_ERROR, error, requestId));
+PrintLog.print(ConstantLibraryException.NO_CLASSES_REGISTERED, requestId);
+PrintLog.printException(new FeatureException(ConstantLibraryException.TIMER_EXECUTION_ERROR, error, requestId));
 ```
 
 Formato estándar: `[CODIGO] [CARACTERISTICA] mensaje`, por ejemplo:

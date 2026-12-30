@@ -50,10 +50,8 @@ public class EjemploImperativeController {
         log.info("Iniciando procesamiento con timer para datos: {}", datos);
 
         try {
-            // 1. Iniciar el timer no bloqueante (ejecuta en ScheduledThreadPool)
             classTimerLoggingUseCase.initializeTimer();
 
-            // 2. Registrar las clases que participan en el procesamiento
             classTimerLoggingUseCase.registerClassName(
                 "co.com.bancolombia.ejemplo.application.controller.EjemploImperativeController");
 

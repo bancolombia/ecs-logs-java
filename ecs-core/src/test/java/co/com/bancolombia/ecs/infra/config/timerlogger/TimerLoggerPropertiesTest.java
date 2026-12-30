@@ -1,5 +1,7 @@
 package co.com.bancolombia.ecs.infra.config.timerlogger;
 
+import co.com.bancolombia.ecs.infra.shared.exceptions.ConstantLibraryException;
+import co.com.bancolombia.ecs.infra.shared.exceptions.ValidationException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -19,7 +21,7 @@ class TimerLoggerPropertiesTest {
     void invalidAopEnableThrowsKnownCode() {
         var props = new TimerLoggerProperties();
         props.setEcsJavaEnableTimerLoggerAop("si");
-        var ex = assertThrows(TimerLoggerConfigException.class, props::afterPropertiesSet);
+        var ex = assertThrows(ValidationException.class, props::afterPropertiesSet);
         assertEquals("ECS-TL-005", ex.getCode());
     }
 
@@ -28,7 +30,7 @@ class TimerLoggerPropertiesTest {
         var props = new TimerLoggerProperties();
         props.setEcsJavaEnableTimerLoggerAop("true");
         props.setEcsJavaTimerLoggerAopBasePackage("co.com..1bad");
-        var ex = assertThrows(TimerLoggerConfigException.class, props::afterPropertiesSet);
+        var ex = assertThrows(ValidationException.class, props::afterPropertiesSet);
         assertEquals("ECS-TL-006", ex.getCode());
     }
 
@@ -37,7 +39,7 @@ class TimerLoggerPropertiesTest {
         var props = new TimerLoggerProperties();
         props.setEcsJavaEnableTimerLoggerAop("true");
         props.setEcsJavaTimerLoggerAopBasePackage("co.com.bancolombia.ecs.infra");
-        var ex = assertThrows(TimerLoggerConfigException.class, props::afterPropertiesSet);
+        var ex = assertThrows(ValidationException.class, props::afterPropertiesSet);
         assertEquals("ECS-TL-007", ex.getCode());
     }
 
@@ -62,15 +64,15 @@ class TimerLoggerPropertiesTest {
     void invalidEnableValueThrowsKnownCode() {
         var props = new TimerLoggerProperties();
         props.setEcsJavaEnableTimerLogger("yes");
-        var ex = assertThrows(TimerLoggerConfigException.class, props::afterPropertiesSet);
-        assertEquals(ConstantTimerLoggerException.INVALID_ENABLE_VALUE.getCode(), ex.getCode());
+        var ex = assertThrows(ValidationException.class, props::afterPropertiesSet);
+        assertEquals(ConstantLibraryException.INVALID_ENABLE_VALUE.getCode(), ex.getCode());
     }
 
     @Test
     void invalidTimeoutFormatThrowsKnownCode() {
         var props = new TimerLoggerProperties();
         props.setEcsJavaTimerLoggerTimeout("diez");
-        var ex = assertThrows(TimerLoggerConfigException.class, props::afterPropertiesSet);
+        var ex = assertThrows(ValidationException.class, props::afterPropertiesSet);
         assertEquals("ECS-TL-002", ex.getCode());
     }
 
@@ -78,7 +80,7 @@ class TimerLoggerPropertiesTest {
     void timeoutOutOfRangeThrowsKnownCode() {
         var props = new TimerLoggerProperties();
         props.setEcsJavaTimerLoggerTimeout("10m");
-        var ex = assertThrows(TimerLoggerConfigException.class, props::afterPropertiesSet);
+        var ex = assertThrows(ValidationException.class, props::afterPropertiesSet);
         assertEquals("ECS-TL-003", ex.getCode());
     }
 
@@ -86,7 +88,7 @@ class TimerLoggerPropertiesTest {
     void missingServiceNameWhenEnabledThrowsKnownCode() {
         var props = new TimerLoggerProperties();
         props.setEcsJavaEnableTimerLogger("true");
-        var ex = assertThrows(TimerLoggerConfigException.class, () -> props.validateServiceName(" "));
+        var ex = assertThrows(ValidationException.class, () -> props.validateServiceName(" "));
         assertEquals("ECS-TL-004", ex.getCode());
     }
 }

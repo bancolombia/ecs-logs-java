@@ -6,7 +6,6 @@
 RuntimeException
  └── LibraryException (abstracta, código + característica + nivel)
       ├── ValidationException  → errores de dominio de valores (configuración)
-      │    └── TimerLoggerConfigException
       └── FeatureException     → fallas de una característica en tiempo de ejecución
 ```
 
@@ -17,8 +16,8 @@ Paquete: `co.com.bancolombia.ecs.infra.shared.exceptions` (ecs-core), reutilizad
 | Catálogo | Prefijo | Uso |
 |---|---|---|
 | `ConstantLibraryException` | `ECS-LIB-xxx` | Errores transversales de la librería |
-| `ConstantTimerLoggerException` | `ECS-TL-0xx` | Validación de parámetros del TimerLogger (detiene el arranque) |
-| `ConstantTimerLoggerException` | `ECS-TL-1xx` | Fallas en ejecución del TimerLogger (solo log) |
+| `ConstantLibraryException` | `ECS-TL-0xx` | Validación de parámetros del TimerLogger (detiene el arranque) |
+| `ConstantLibraryException` | `ECS-TL-1xx` | Fallas en ejecución del TimerLogger (solo log) |
 
 | Código | Nivel | Descripción |
 |---|---|---|
@@ -41,9 +40,9 @@ Paquete: `co.com.bancolombia.ecs.infra.shared.exceptions` (ecs-core), reutilizad
 - **Solo log**: nunca propagar. Usar `PrintLog`:
 
 ```java
-PrintLog.print(ConstantTimerLoggerException.NO_CLASSES_REGISTERED, requestId);          // sin excepción
+PrintLog.print(ConstantLibraryException.NO_CLASSES_REGISTERED, requestId);          // sin excepción
 PrintLog.printException(new FeatureException(
-        ConstantTimerLoggerException.TIMER_EXECUTION_ERROR, error, requestId));         // con causa
+        ConstantLibraryException.TIMER_EXECUTION_ERROR, error, requestId));         // con causa
 ```
 
 `PrintLog` es el único punto de impresión de logs internos; el nivel lo determina el código

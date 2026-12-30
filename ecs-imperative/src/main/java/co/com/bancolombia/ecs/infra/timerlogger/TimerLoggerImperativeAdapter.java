@@ -1,7 +1,7 @@
 package co.com.bancolombia.ecs.infra.timerlogger;
 
 import co.com.bancolombia.ecs.infra.EcsImperativeLogger;
-import co.com.bancolombia.ecs.infra.config.timerlogger.ConstantTimerLoggerException;
+import co.com.bancolombia.ecs.infra.shared.exceptions.ConstantLibraryException;
 import co.com.bancolombia.ecs.infra.shared.exceptions.FeatureException;
 import co.com.bancolombia.ecs.infra.shared.printlogs.PrintLog;
 import co.com.bancolombia.ecs.infra.timerlogger.domain.TimerLoggerGateway;
@@ -86,13 +86,12 @@ public class TimerLoggerImperativeAdapter implements TimerLoggerGateway {
         }
     }
 
-    /** Se ejecuta en el hilo del scheduler: ninguna excepción puede propagarse, se imprime con PrintLog. */
     private void logEcsOnTimeout(String requestId) {
         try {
             TimerLoggerRequestData data = dataByRequest.get(requestId);
             TimerLoggerRequestData source = data != null && !data.isEmpty() ? data : globalData;
             if (source.isEmpty()) {
-                PrintLog.print(ConstantTimerLoggerException.NO_CLASSES_REGISTERED, requestId);
+                PrintLog.print(ConstantLibraryException.NO_CLASSES_REGISTERED, requestId);
                 return;
             }
             LogRequest request = data != null && data.getRequestInfo() != null
@@ -106,14 +105,13 @@ public class TimerLoggerImperativeAdapter implements TimerLoggerGateway {
             EcsImperativeLogger.build(request, serviceName);
         } catch (RuntimeException e) {
             PrintLog.printException(new FeatureException(
-                    ConstantTimerLoggerException.TIMER_EXECUTION_ERROR, e, requestId));
+                    ConstantLibraryException.TIMER_EXECUTION_ERROR, e, requestId));
         } finally {
             timerTasks.remove(requestId);
             dataByRequest.remove(requestId);
         }
     }
 
-    /** Invocado por Spring al cerrar el contexto (destroyMethod). */
     public void shutdown() {
         timerTasks.values().forEach(f -> f.cancel(false));
         timerTasks.clear();

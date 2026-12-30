@@ -12,19 +12,6 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.util.context.ContextView;
 
-/**
- * Interceptor AOP que registra automaticamente en el TimerLogger la clase cuyo metodo
- * publico es invocado (handler, caso de uso, adapter...).
- *
- * <ul>
- *   <li><b>Mono/Flux</b>: el registro se difiere al momento de la <i>suscripcion</i>
- *   ({@code deferContextual}), es decir cuando el flujo realmente llega a la clase, y se
- *   asocia al requestId presente en el Reactor Context (aislado por peticion).</li>
- *   <li><b>Otros tipos</b> (imperativo): el registro ocurre al invocar el metodo.</li>
- * </ul>
- *
- * <p>Nunca afecta el flujo de negocio: cualquier error al registrar se ignora.</p>
- */
 @RequiredArgsConstructor
 public class TimerLoggerClassRegistrarInterceptor implements MethodInterceptor {
 
@@ -40,23 +27,24 @@ public class TimerLoggerClassRegistrarInterceptor implements MethodInterceptor {
             return invocation.proceed();
         }
 
+        String methodName = invocation.getMethod().getName();
         Class<?> returnType = invocation.getMethod().getReturnType();
         if (Mono.class.isAssignableFrom(returnType)) {
             Mono<?> source = (Mono<?>) invocation.proceed();
             return source == null ? null : Mono.deferContextual(ctx -> {
-                register(ctx, className);
+                register(ctx, className, methodName);
                 return source;
             });
         }
         if (Flux.class.isAssignableFrom(returnType)) {
             Flux<?> source = (Flux<?>) invocation.proceed();
             return source == null ? null : Flux.deferContextual(ctx -> {
-                register(ctx, className);
+                register(ctx, className, methodName);
                 return source;
             });
         }
 
-        register(null, className);
+        register(null, className, methodName);
         return invocation.proceed();
     }
 
@@ -68,8 +56,7 @@ public class TimerLoggerClassRegistrarInterceptor implements MethodInterceptor {
         return ClassUtils.getUserClass(AopUtils.getTargetClass(target)).getName();
     }
 
-    private void register(ContextView ctx, String className) {
-        // TimerLogger ya captura e imprime con PrintLog sus errores: nunca rompe el negocio
+    private void register(ContextView ctx, String className, String methodName) {
         TimerLogger logger = timerLogger.getIfAvailable();
         if (logger == null) {
             return;
@@ -79,4 +66,3 @@ public class TimerLoggerClassRegistrarInterceptor implements MethodInterceptor {
         logger.registerMethod(requestId, className, methodName);
     }
 }
-

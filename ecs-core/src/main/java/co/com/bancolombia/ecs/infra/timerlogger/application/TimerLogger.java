@@ -1,6 +1,6 @@
 package co.com.bancolombia.ecs.infra.timerlogger.application;
 
-import co.com.bancolombia.ecs.infra.config.timerlogger.ConstantTimerLoggerException;
+import co.com.bancolombia.ecs.infra.shared.exceptions.ConstantLibraryException;
 import co.com.bancolombia.ecs.infra.shared.exceptions.FeatureException;
 import co.com.bancolombia.ecs.infra.shared.exceptions.ValidationException;
 import co.com.bancolombia.ecs.infra.shared.printlogs.PrintLog;
@@ -39,7 +39,7 @@ public class TimerLogger {
     /** Registra la ejecución Clase.metodo; el timestamp se asigna en el dominio. */
     public void registerMethod(String requestId, String className, String methodName) {
         if (className == null || className.isBlank()) {
-            PrintLog.printException(new ValidationException(ConstantTimerLoggerException.INVALID_CLASS_NAME, requestId));
+            PrintLog.printException(new ValidationException(ConstantLibraryException.INVALID_CLASS_NAME, requestId));
             return;
         }
         String id = requestId == null || requestId.isBlank() ? null : requestId;
@@ -59,7 +59,7 @@ public class TimerLogger {
             action.run();
         } catch (RuntimeException e) {
             PrintLog.printException(new FeatureException(
-                    ConstantTimerLoggerException.TIMER_EXECUTION_ERROR, e, requestId));
+                    ConstantLibraryException.TIMER_EXECUTION_ERROR, e, requestId));
         }
     }
 }

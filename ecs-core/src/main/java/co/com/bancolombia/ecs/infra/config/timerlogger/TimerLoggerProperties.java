@@ -1,5 +1,7 @@
 package co.com.bancolombia.ecs.infra.config.timerlogger;
 
+import co.com.bancolombia.ecs.infra.shared.exceptions.ConstantLibraryException;
+import co.com.bancolombia.ecs.infra.shared.exceptions.ValidationException;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.beans.factory.InitializingBean;
@@ -71,19 +73,19 @@ public class TimerLoggerProperties implements InitializingBean {
 
     public boolean isEnabled() {
         return parseBoolean(ecsJavaEnableTimerLogger, ENABLE_PROPERTY,
-                ConstantTimerLoggerException.INVALID_ENABLE_VALUE);
+                ConstantLibraryException.INVALID_ENABLE_VALUE);
     }
 
     public boolean isAopEnabled() {
         return parseBoolean(ecsJavaEnableTimerLoggerAop, AOP_ENABLE_PROPERTY,
-                ConstantTimerLoggerException.INVALID_AOP_ENABLE_VALUE);
+                ConstantLibraryException.INVALID_AOP_ENABLE_VALUE);
     }
 
     public int getDepth() {
         String value = ecsJavaTimerLoggerDepth == null || ecsJavaTimerLoggerDepth.isBlank()
                 ? DEFAULT_DEPTH : ecsJavaTimerLoggerDepth.trim();
         if (!DEPTH.matcher(value).matches()) {
-            throw new TimerLoggerConfigException(ConstantTimerLoggerException.INVALID_DEPTH,
+            throw new ValidationException(ConstantLibraryException.INVALID_DEPTH,
                     DEPTH_PROPERTY, ecsJavaTimerLoggerDepth);
         }
         return Integer.parseInt(value);
@@ -92,29 +94,29 @@ public class TimerLoggerProperties implements InitializingBean {
     public String getAopBasePackage() {
         String value = ecsJavaTimerLoggerAopBasePackage == null ? "" : ecsJavaTimerLoggerAopBasePackage.trim();
         if (!JAVA_PACKAGE.matcher(value).matches()) {
-            throw new TimerLoggerConfigException(ConstantTimerLoggerException.INVALID_AOP_BASE_PACKAGE,
+            throw new ValidationException(ConstantLibraryException.INVALID_AOP_BASE_PACKAGE,
                     AOP_BASE_PACKAGE_PROPERTY, ecsJavaTimerLoggerAopBasePackage);
         }
         if (value.equals(LIBRARY_PACKAGE) || value.startsWith(LIBRARY_PACKAGE + ".")) {
-            throw new TimerLoggerConfigException(ConstantTimerLoggerException.AOP_BASE_PACKAGE_NOT_ALLOWED,
+            throw new ValidationException(ConstantLibraryException.AOP_BASE_PACKAGE_NOT_ALLOWED,
                     AOP_BASE_PACKAGE_PROPERTY, value, LIBRARY_PACKAGE);
         }
         return value;
     }
 
-    private static boolean parseBoolean(String raw, String property, ConstantTimerLoggerException error) {
+    private static boolean parseBoolean(String raw, String property, ConstantLibraryException error) {
         String value = raw == null ? "false" : raw.trim().toLowerCase(Locale.ROOT);
         return switch (value) {
             case "true" -> true;
             case "false", "" -> false;
-            default -> throw new TimerLoggerConfigException(error, property, raw);
+            default -> throw new ValidationException(error, property, raw);
         };
     }
 
     public Duration getTimeout() {
         Duration timeout = parseDuration(ecsJavaTimerLoggerTimeout);
         if (timeout.compareTo(MIN_TIMEOUT) < 0 || timeout.compareTo(MAX_TIMEOUT) > 0) {
-            throw new TimerLoggerConfigException(ConstantTimerLoggerException.TIMEOUT_OUT_OF_RANGE,
+            throw new ValidationException(ConstantLibraryException.TIMEOUT_OUT_OF_RANGE,
                     TIMEOUT_PROPERTY, ecsJavaTimerLoggerTimeout, MIN_TIMEOUT, MAX_TIMEOUT);
         }
         return timeout;
@@ -122,14 +124,14 @@ public class TimerLoggerProperties implements InitializingBean {
 
     public void validateServiceName(String serviceName) {
         if (isEnabled() && (serviceName == null || serviceName.isBlank())) {
-            throw new TimerLoggerConfigException(ConstantTimerLoggerException.MISSING_SERVICE_NAME,
+            throw new ValidationException(ConstantLibraryException.MISSING_SERVICE_NAME,
                     SERVICE_NAME_PROPERTY);
         }
     }
 
     private Duration parseDuration(String raw) {
         if (raw == null || raw.isBlank()) {
-            throw new TimerLoggerConfigException(ConstantTimerLoggerException.INVALID_TIMEOUT_FORMAT,
+            throw new ValidationException(ConstantLibraryException.INVALID_TIMEOUT_FORMAT,
                     TIMEOUT_PROPERTY, raw);
         }
         String value = raw.trim().toLowerCase(Locale.ROOT);
@@ -145,7 +147,7 @@ public class TimerLoggerProperties implements InitializingBean {
         try {
             return Duration.parse(raw.trim());
         } catch (DateTimeParseException e) {
-            throw new TimerLoggerConfigException(ConstantTimerLoggerException.INVALID_TIMEOUT_FORMAT,
+            throw new ValidationException(ConstantLibraryException.INVALID_TIMEOUT_FORMAT,
                     TIMEOUT_PROPERTY, raw);
         }
     }
