@@ -1,5 +1,6 @@
 package co.com.bancolombia.ecs.application.filter;
 
+import co.com.bancolombia.ecs.infra.timerlogger.application.TimerLogger;
 import co.com.bancolombia.ecs.infra.shared.common.domain.ContextECS;
 import co.com.bancolombia.ecs.infra.config.managementid.application.MessageIdMngUseCase;
 import co.com.bancolombia.ecs.domain.model.ExceptionLevel;
@@ -25,6 +26,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 @Order(Integer.MIN_VALUE)
 public class ReactiveLogsHandler implements WebFilter {
@@ -34,15 +36,18 @@ public class ReactiveLogsHandler implements WebFilter {
     private final boolean printReqRespOnErrorOnlyActive;
     private final ExceptionLevel printReqRespLevel;
     private final MessageIdMngUseCase messageIdMngUseCase;
+    private final TimerLogger timerLogger;
 
     public ReactiveLogsHandler(EcsPropertiesConfig ecsPropertiesConfig,
-                               MessageIdMngUseCase messageIdMngUseCase) {
+                               MessageIdMngUseCase messageIdMngUseCase,
+                               TimerLogger timerLogger) {
         this.ecsPropertiesConfig = ecsPropertiesConfig;
         this.showRequestLogs = ecsPropertiesConfig.getShowRequestLogs();
         this.showResponseLogs = ecsPropertiesConfig.getShowResponseLogs();
         this.printReqRespOnErrorOnlyActive = Boolean.TRUE.equals(ecsPropertiesConfig.getPrintReqRespOnErrorOnly());
         this.printReqRespLevel = ecsPropertiesConfig.getPrintReqRespLevels();
         this.messageIdMngUseCase = messageIdMngUseCase;
+        this.timerLogger = timerLogger;
     }
 
     @Override
@@ -55,12 +60,19 @@ public class ReactiveLogsHandler implements WebFilter {
             exchange.getAttributes().put(ContextECS.KEY_MESSAGE_ID, messageId);
         }
 
-        return buildFilterChain(exchange, chain)
-                .contextWrite(ctx -> writeMessageIdToContext(ctx, messageId));
+        String requestId = UUID.randomUUID().toString();
+
+        if (timerLogger != null) {
+            timerLogger.initializeTimer(requestId);
+        }
+
+        return buildFilterChain(exchange, chain, messageId, requestId)
+                .contextWrite(ctx -> writeMessageIdToContext(ctx, messageId))
+                .contextWrite(ctx -> ctx.put(TimerLogger.CONTEXT_KEY_REQUEST_ID, requestId));
     }
 
 
-    private Mono<Void> buildFilterChain(ServerWebExchange exchange, WebFilterChain chain) {
+    private Mono<Void> buildFilterChain(ServerWebExchange exchange, WebFilterChain chain, String messageId, String requestId) {
         if (!printReqRespOnErrorOnlyActive
                 && Boolean.FALSE.equals(showRequestLogs)
                 && Boolean.FALSE.equals(showResponseLogs)) {
@@ -87,7 +99,13 @@ public class ReactiveLogsHandler implements WebFilter {
             .response(decoratedResponse)
             .build();
 
-        return chain.filter(mutatedExchange)
+        return logRequestTimer(decoratedRequest, messageId, requestId)
+                .then(chain.filter(mutatedExchange))
+                .doFinally(signalType -> {
+                    if (timerLogger != null) {
+                        timerLogger.cancelTimer(requestId);
+                    }
+                })
                 .then(Mono.defer(() -> logRequestOrError(decoratedRequest, decoratedResponse)
                         .subscribeOn(Schedulers.boundedElastic())))
                 .onErrorResume(error -> logError(error, decoratedRequest)
@@ -124,9 +142,7 @@ public class ReactiveLogsHandler implements WebFilter {
             return Mono.empty();
         }
 
-        var logRequest = new LogRequest();
-        setRequestParameters(request, logRequest);
-        applyContextMessageId(logRequest);
+        var logRequest = prepareLogRequest(request);
 
         Mono<Void> requestBodyMono = getRequestBodyMono(request, logRequest);
         Mono<Void> responseBodyMono = getResponseBodyMono(response, logRequest);
@@ -176,9 +192,7 @@ public class ReactiveLogsHandler implements WebFilter {
             return Mono.empty();
         }
 
-        var logRequest = new LogRequest();
-        setRequestParameters(request, logRequest);
-        applyContextMessageId(logRequest);
+        var logRequest = prepareLogRequest(request);
 
         var status = HandlerHelper.resolveHttpStatus(error);
         logRequest.setResponseCode(String.valueOf(status.value()));
@@ -218,5 +232,24 @@ public class ReactiveLogsHandler implements WebFilter {
     private HttpStatus resolveHttpStatus(ResponseLoggingDecorator response) {
         var statusCode = response.getStatusCode();
         return statusCode != null ? HandlerHelper.resolveStatusCode(statusCode.value()) : null;
+    }
+
+    private LogRequest prepareLogRequest(RequestLoggingDecorator request) {
+        var logRequest = new LogRequest();
+        setRequestParameters(request, logRequest);
+        applyContextMessageId(logRequest);
+        return logRequest;
+    }
+
+    private Mono<LogRequest> logRequestTimer(RequestLoggingDecorator request, String messageId, String requestId) {
+        if (timerLogger != null) {
+            var logRequest = prepareLogRequest(request);
+            if (messageId != null) {
+                logRequest.setMessageId(messageId);
+            }
+            timerLogger.setRequestInfo(logRequest, requestId);
+            return Mono.just(logRequest);
+        }
+        return Mono.empty();
     }
 }

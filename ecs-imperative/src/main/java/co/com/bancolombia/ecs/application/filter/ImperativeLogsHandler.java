@@ -8,6 +8,7 @@ import co.com.bancolombia.ecs.helpers.HandlerHelper;
 import co.com.bancolombia.ecs.infra.EcsImperativeLogger;
 import co.com.bancolombia.ecs.infra.config.EcsPropertiesConfig;
 import co.com.bancolombia.ecs.model.request.LogRequest;
+import co.com.bancolombia.ecs.infra.timerlogger.application.TimerLogger;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,6 +27,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -39,15 +41,18 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
     private final boolean printReqRespOnErrorOnlyActive;
     private final ExceptionLevel printReqRespLevel;
     private final MessageIdMngUseCase messageIdMngUseCase;
+    private final TimerLogger timerLogger;
 
     public ImperativeLogsHandler(EcsPropertiesConfig ecsPropertiesConfig,
-                                 MessageIdMngUseCase messageIdMngUseCase) {
+                                 MessageIdMngUseCase messageIdMngUseCase,
+                                 TimerLogger timerLogger) {
         this.ecsPropertiesConfig = ecsPropertiesConfig;
         this.showRequestLogs = ecsPropertiesConfig.getShowRequestLogs();
         this.showResponseLogs = ecsPropertiesConfig.getShowResponseLogs();
         this.printReqRespOnErrorOnlyActive = Boolean.TRUE.equals(ecsPropertiesConfig.getPrintReqRespOnErrorOnly());
         this.printReqRespLevel = ecsPropertiesConfig.getPrintReqRespLevels();
         this.messageIdMngUseCase = messageIdMngUseCase;
+        this.timerLogger = timerLogger;
     }
 
     @Override
@@ -58,16 +63,26 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
             ContextECS.setMessageId(resolvedMessageId);
         }
 
+        String requestId = UUID.randomUUID().toString();
+
+        LogRequest baseLogRequest = new LogRequest();
+        baseLogRequest.setMessageId(resolvedMessageId);
+
+        if (timerLogger != null) {
+            timerLogger.setRequestInfo(baseLogRequest, requestId);
+            timerLogger.initializeTimer(requestId);
+        }
+
         if (!printReqRespOnErrorOnlyActive
                 && Boolean.FALSE.equals(showRequestLogs)
                 && Boolean.FALSE.equals(showResponseLogs)) {
-            doFilterWithClear(chain, request, response);
+            doFilterWithClear(chain, request, response, requestId);
             return;
         }
 
         String path = request.getRequestURI();
         if (HandlerHelper.isPathExcluded(path, ecsPropertiesConfig.getExcludedPaths())) {
-            doFilterWithClear(chain, request, response);
+            doFilterWithClear(chain, request, response, requestId);
             return;
         }
 
@@ -78,6 +93,11 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
         } finally {
             handleRequestOrError(wrappedRequest, wrappedResponse);
             wrappedResponse.copyBodyToResponse();
+
+            if (timerLogger != null) {
+                timerLogger.cancelTimer(requestId);
+            }
+
             ContextECS.clear();
         }
     }
@@ -90,11 +110,15 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
                 rawHeadersMap.entrySet(), ecsPropertiesConfig.getAllowRequestHeaders());
     }
 
-    private void doFilterWithClear(FilterChain chain, HttpServletRequest request, HttpServletResponse response)
+    private void doFilterWithClear(FilterChain chain, HttpServletRequest request, HttpServletResponse response, String requestId)
             throws ServletException, IOException {
         try {
             chain.doFilter(request, response);
         } finally {
+            if (timerLogger != null) {
+                timerLogger.cancelTimer(requestId);
+            }
+
             ContextECS.clear();
         }
     }

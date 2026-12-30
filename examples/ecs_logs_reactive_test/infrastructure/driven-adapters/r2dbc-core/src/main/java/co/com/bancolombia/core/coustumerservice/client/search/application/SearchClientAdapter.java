@@ -10,6 +10,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.Map;
 
+
 @Repository
 @RequiredArgsConstructor
 public class SearchClientAdapter implements SearchClientGateway {
@@ -27,3 +28,4 @@ public class SearchClientAdapter implements SearchClientGateway {
         return Mono.justOrEmpty(clients.get(identifier));
     }
 }
+

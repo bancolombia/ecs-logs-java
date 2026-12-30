@@ -11,6 +11,8 @@ import co.com.bancolombia.model.shared.exception.SystemException;
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Mono;
 
+import java.time.Duration;
+
 @RequiredArgsConstructor
 public class SearchClientUseCase {
     private final SearchClientGateway searchClient;
@@ -25,6 +27,7 @@ public class SearchClientUseCase {
         var querySearch = new Query<>(query.payload().getIdentification().getDocumentNumber()
                 .getValue(), query.context());
         return searchClient.getClientByIdentification(querySearch)
+                .delayElement(Duration.ofSeconds(30))
                 .switchIfEmpty(Mono.defer(() ->
                         Mono.error(new BusinessException(
                                 ConstantBusinessException.NOT_FOUND_REGISTER_RETRIEVE_PARAM_CLIENT_02,

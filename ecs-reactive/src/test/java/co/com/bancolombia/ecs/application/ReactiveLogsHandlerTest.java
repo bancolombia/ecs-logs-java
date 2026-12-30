@@ -1,6 +1,7 @@
 package co.com.bancolombia.ecs.application;
 
 import co.com.bancolombia.ecs.application.filter.ReactiveLogsHandler;
+import co.com.bancolombia.ecs.infra.timerlogger.application.TimerLogger;
 import co.com.bancolombia.ecs.domain.model.ExceptionLevel;
 import co.com.bancolombia.ecs.infra.config.EcsPropertiesConfig;
 import co.com.bancolombia.ecs.infra.config.PrintOnErrorProperties;
@@ -82,12 +83,15 @@ class ReactiveLogsHandlerTest {
     @Mock
     private MessageIdMngUseCase messageIdMngUseCase;
 
+    @Mock
+    private TimerLogger timerLogger;
+
     @InjectMocks
     private ReactiveLogsHandler webHandler;
 
     @BeforeEach
     void setUp() {
-        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase);
+        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase, timerLogger);
     }
 
     @Test
@@ -101,7 +105,7 @@ class ReactiveLogsHandlerTest {
         when(ecsPropertiesConfig.getExcludedPaths()).thenReturn(Set.of("/excluded-path"));
         when(chain.filter(exchange)).thenReturn(Mono.empty());
 
-        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase);
+        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase, timerLogger);
 
         StepVerifier.create(webHandler.filter(exchange, chain))
             .verifyComplete();
@@ -114,7 +118,7 @@ class ReactiveLogsHandlerTest {
         when(ecsPropertiesConfig.getShowRequestLogs()).thenReturn(Boolean.FALSE);
         when(ecsPropertiesConfig.getShowResponseLogs()).thenReturn(Boolean.FALSE);
 
-        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase);
+        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase, timerLogger);
 
         when(exchange.getRequest()).thenReturn(request);
         when(request.getHeaders()).thenReturn(new HttpHeaders());
@@ -130,7 +134,7 @@ class ReactiveLogsHandlerTest {
     void testShouldSkipRootPath() {
         when(ecsPropertiesConfig.getShowRequestLogs()).thenReturn(Boolean.TRUE);
         when(ecsPropertiesConfig.getShowResponseLogs()).thenReturn(Boolean.TRUE);
-        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase);
+        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase, timerLogger);
 
         when(exchange.getRequest()).thenReturn(request);
         when(request.getURI()).thenReturn(URI.create("/"));
@@ -380,7 +384,7 @@ class ReactiveLogsHandlerTest {
         when(ecsPropertiesConfig.getPrintReqRespOnErrorOnly()).thenReturn(Boolean.FALSE);
         when(ecsPropertiesConfig.getPrintReqRespLevels()).thenReturn(null);
 
-        ReactiveLogsHandler localHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase);
+        ReactiveLogsHandler localHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase, timerLogger);
         when(exchange.getRequest()).thenReturn(request);
         when(request.getHeaders()).thenReturn(new HttpHeaders());
         when(chain.filter(exchange)).thenReturn(Mono.empty());
@@ -478,7 +482,7 @@ class ReactiveLogsHandlerTest {
                 sensitiveRequestProperties,
                 sensitiveResponseProperties,
                 printOnErrorProperties);
-        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase);
+        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase, timerLogger);
 
         when(exchange.getRequest()).thenReturn(request);
         HttpHeaders headers = new HttpHeaders(); // sin message-id
@@ -500,7 +504,7 @@ class ReactiveLogsHandlerTest {
                 sensitiveRequestProperties,
                 sensitiveResponseProperties,
                 printOnErrorProperties);
-        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase);
+        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase, timerLogger);
 
         when(exchange.getRequest()).thenReturn(request);
         when(request.getHeaders()).thenReturn(new HttpHeaders());
@@ -529,7 +533,7 @@ class ReactiveLogsHandlerTest {
                 sensitiveRequestProperties,
                 sensitiveResponseProperties,
                 printOnErrorProperties);
-        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase);
+        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase, timerLogger);
 
         when(exchange.getRequest()).thenReturn(request);
         HttpHeaders headers = new HttpHeaders();
@@ -548,7 +552,7 @@ class ReactiveLogsHandlerTest {
         MessageIdRequestProperties properties = new MessageIdRequestProperties(flagValue);
         properties.afterPropertiesSet();
         MessageIdMngUseCase realUseCase = new MessageIdMngUseCase(properties);
-        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, realUseCase);
+        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, realUseCase, timerLogger);
 
         URI uri = URI.create("/api/data");
         mockExchange();
@@ -579,7 +583,7 @@ class ReactiveLogsHandlerTest {
         MessageIdRequestProperties disabledProperties = new MessageIdRequestProperties("false");
         disabledProperties.afterPropertiesSet();
         MessageIdMngUseCase realUseCase = new MessageIdMngUseCase(disabledProperties);
-        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, realUseCase);
+        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, realUseCase, timerLogger);
 
         URI uri = URI.create("/api/data");
         mockExchange();
@@ -661,7 +665,7 @@ class ReactiveLogsHandlerTest {
                 sensitiveRequestProperties,
                 sensitiveResponseProperties,
                 printOnErrorProperties);
-        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase);
+        webHandler = new ReactiveLogsHandler(ecsPropertiesConfig, messageIdMngUseCase, timerLogger);
     }
 
     private ErrorManagement errorManagementWithNullStatus() {

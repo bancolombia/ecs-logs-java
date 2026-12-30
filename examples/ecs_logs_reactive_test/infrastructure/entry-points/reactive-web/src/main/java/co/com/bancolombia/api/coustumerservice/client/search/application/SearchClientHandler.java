@@ -26,7 +26,6 @@ public class SearchClientHandler {
                 .flatMap(contextData -> TransformRequest.fromRequest(request, contextData)
                         .flatMap(searchClientIdentification -> callUseCase(searchClientIdentification, contextData))
                         .flatMap(searchClient -> buildResponse(searchClient, contextData, request)));
-
     }
 
     private Mono<SearchClient> callUseCase(SearchClientIdentification searchClientIdentification,
@@ -47,3 +46,4 @@ public class SearchClientHandler {
                 HttpStatus.OK, serverRequest);
     }
 }
+

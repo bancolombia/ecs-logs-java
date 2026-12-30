@@ -22,6 +22,12 @@ adapter:
         print-req-resp-level: Exception
       message-id:
         enable_auto_register_message_id: true
+      timer-logger:
+        ecs_java_enable_timer_logger: ${ECS_JAVA_ENABLE_TIMER_LOGGER:true}
+        ecs_java_timer_logger_timeout: ${ECS_JAVA_TIMER_LOGGER_TIMEOUT:10s}
+        ecs_java_enable_timer_logger_aop: ${ECS_JAVA_ENABLE_TIMER_LOGGER_AOP:true}
+        ecs_java_timer_logger_aop_base_package: co.com.bancolombia
+        ecs_java_timer_logger_depth: ${ECS_JAVA_TIMER_LOGGER_DEPTH:4}
       request:
         replacement: ""
         patterns: ""
