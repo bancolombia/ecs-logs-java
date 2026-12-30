@@ -16,10 +16,6 @@ import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
 import reactor.core.publisher.Mono;
 
-/**
- * Handler, caso de uso y adapter se registran automáticamente en el TimerLogger
- * vía AOP (adapter.ecs.logs.timer-logger.ecs_java_enable_timer_logger_aop=true).
- */
 @Component
 @RequiredArgsConstructor
 public class SearchClientHandler {
