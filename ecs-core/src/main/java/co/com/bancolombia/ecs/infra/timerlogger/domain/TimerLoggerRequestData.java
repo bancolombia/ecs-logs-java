@@ -2,6 +2,7 @@ package co.com.bancolombia.ecs.infra.timerlogger.domain;
 
 import co.com.bancolombia.ecs.model.request.LogRequest;
 import lombok.Getter;
+import lombok.Setter;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -32,6 +33,7 @@ public class TimerLoggerRequestData {
     private final int depth;
     private final List<TimerLoggerRegister> registers = new ArrayList<>();
     private long lastTimestamp;
+    @Setter
     @Getter
     private volatile LogRequest requestInfo;
 
@@ -41,23 +43,15 @@ public class TimerLoggerRequestData {
         this.depth = depth;
     }
 
-    public void setRequestInfo(LogRequest requestInfo) {
-        this.requestInfo = requestInfo;
+    public synchronized void addRegister(String className, String methodName) {
+        if (isFull() || isLastExecution(className, methodName)) {
+            return;
+        }
+        registers.add(TimerLoggerRegister.of(className, methodName, nextTimestamp()));
     }
 
-    /**
-     * Agrega la ejecución clase.método si no supera la profundidad y no repite la última registrada.
-     * className ya validado por el caso de uso TimerLogger.
-     * @return true si se almacenó.
-     */
-    public synchronized boolean addRegister(String className, String methodName) {
-        if (isFull()) {
-            return false;
-        }
-        if (!registers.isEmpty() && registers.get(registers.size() - 1).isSameExecution(className, methodName)) {
-            return false;
-        }
-        return registers.add(TimerLoggerRegister.of(className, methodName, nextTimestamp()));
+    private boolean isLastExecution(String className, String methodName) {
+        return !registers.isEmpty() && registers.get(registers.size() - 1).isSameExecution(className, methodName);
     }
 
     public synchronized boolean isFull() {
@@ -72,30 +66,18 @@ public class TimerLoggerRequestData {
         return List.copyOf(registers);
     }
 
-    /**
-     * Estructura ordenada por timestamp (clave) con {@code Clase.metodo} (valor).
-     * Se construye solo al imprimir el log para no mantener estructuras adicionales en memoria.
-     */
     public synchronized Map<String, String> toTraceMap() {
         Map<String, String> trace = new LinkedHashMap<>();
         registers.forEach(r -> trace.put(String.valueOf(r.getTimestamp()), r.toTraceValue()));
         return trace;
     }
 
-    /** Representación JSON ordenada: {"timestamp":"Clase.metodo",...}. */
     public synchronized String toTrace() {
         return toTraceMap().entrySet().stream()
                 .map(e -> "\"" + e.getKey() + "\":\"" + escape(e.getValue()) + "\"")
                 .collect(Collectors.joining(",", "{", "}"));
     }
 
-    public synchronized void clear() {
-        registers.clear();
-        lastTimestamp = 0;
-        requestInfo = null;
-    }
-
-    /** Epoch en microsegundos; si coincide con el anterior se incrementa para mantener unicidad y orden. */
     private long nextTimestamp() {
         long now = ChronoUnit.MICROS.between(Instant.EPOCH, Instant.now());
         lastTimestamp = Math.max(now, lastTimestamp + 1);
