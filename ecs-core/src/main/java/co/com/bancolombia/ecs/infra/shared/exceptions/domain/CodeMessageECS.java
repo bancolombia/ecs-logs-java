@@ -24,6 +24,9 @@ public class CodeMessageECS {
             "Valor no admitido para '%s': '%s'. Debe ser un entero entre 1 y 9999, o 0000 para registrar hasta el final de la petición";
     public static final String INVALID_CLASS_NAME =
             "El nombre de la clase no puede ser nulo o vacío (requestId: %s)";
+    public static final String MISSING_REQUEST_ID =
+            "El requestId no puede ser nulo o vacío para utilizar la característica TimerLogger; "
+                    + "verifique que la petición pase por el WebFilter de la librería";
     public static final String TIMER_EXECUTION_ERROR =
             "Error en el timer para requestId: %s";
     public static final String NO_CLASSES_REGISTERED =

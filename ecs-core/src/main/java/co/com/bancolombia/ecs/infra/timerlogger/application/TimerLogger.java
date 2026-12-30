@@ -5,8 +5,11 @@ import co.com.bancolombia.ecs.infra.shared.exceptions.FeatureException;
 import co.com.bancolombia.ecs.infra.shared.exceptions.ValidationException;
 import co.com.bancolombia.ecs.infra.shared.printlogs.PrintLog;
 import co.com.bancolombia.ecs.infra.timerlogger.domain.TimerLoggerGateway;
+import co.com.bancolombia.ecs.infra.timerlogger.domain.value.TimerLoggerRequestId;
 import co.com.bancolombia.ecs.model.request.LogRequest;
 import lombok.RequiredArgsConstructor;
+
+import java.util.function.Consumer;
 
 /**
  * Caso de uso del dominio TimerLogger (infraestructura ECS-CORE).
@@ -25,11 +28,11 @@ public class TimerLogger {
     private final TimerLoggerGateway timerLoggerGateway;
 
     public void initializeTimer(String requestId) {
-        safely(requestId, () -> timerLoggerGateway.start(requestId));
+        execute(requestId, timerLoggerGateway::start);
     }
 
     public void setRequestInfo(LogRequest logRequest, String requestId) {
-        safely(requestId, () -> timerLoggerGateway.setRequestInfo(logRequest, requestId));
+        execute(requestId, id -> timerLoggerGateway.setRequestInfo(logRequest, id));
     }
 
     public void registerClassName(String requestId, String className) {
@@ -41,21 +44,32 @@ public class TimerLogger {
             PrintLog.printException(new ValidationException(ConstantLibraryException.INVALID_CLASS_NAME, requestId));
             return;
         }
-        String id = requestId == null || requestId.isBlank() ? null : requestId;
-        safely(id, () -> timerLoggerGateway.addMethod(id, className, methodName));
+        execute(requestId, id -> timerLoggerGateway.addMethod(id, className, methodName));
     }
 
     public void cancelTimer(String requestId) {
-        safely(requestId, () -> timerLoggerGateway.cancel(requestId));
+        execute(requestId, timerLoggerGateway::cancel);
     }
 
     public String getServiceName() {
         return timerLoggerGateway.getServiceName();
     }
 
-    private static void safely(String requestId, Runnable action) {
+    /**
+     * Punto único de entrada del feature: valida el requestId con el value object de dominio
+     * {@link TimerLoggerRequestId}. Si falta, emite la alerta MISSING_REQUEST_ID y no ejecuta la acción;
+     * así los adaptadores siempre reciben un requestId válido.
+     */
+    private static void execute(String rawRequestId, Consumer<String> action) {
+        String requestId;
         try {
-            action.run();
+            requestId = TimerLoggerRequestId.of(rawRequestId).value();
+        } catch (ValidationException e) {
+            PrintLog.printException(e);
+            return;
+        }
+        try {
+            action.accept(requestId);
         } catch (RuntimeException e) {
             PrintLog.printException(new FeatureException(
                     ConstantLibraryException.TIMER_EXECUTION_ERROR, e, requestId));

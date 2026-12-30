@@ -25,7 +25,6 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
     private final String serviceName;
     private final Duration timeout;
     private final int depth;
-    private final TimerLoggerRequestData globalData;
     private final Map<String, TimerLoggerRequestData> dataByRequest = new ConcurrentHashMap<>();
     private final Map<String, Disposable> timerSubscriptions = new ConcurrentHashMap<>();
 
@@ -33,15 +32,14 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
         this.serviceName = serviceName;
         this.timeout = timeout;
         this.depth = depth;
-        this.globalData = new TimerLoggerRequestData(null, depth);
     }
 
+    /** requestId ya validado por el dominio (TimerLoggerRequestId) en el caso de uso. */
     @Override
     public void start(String requestId) {
         if (dataByRequest.putIfAbsent(requestId, new TimerLoggerRequestData(requestId, depth)) != null) {
             return;
         }
-        globalData.clear();
         Disposable subscription = Mono.delay(timeout, Schedulers.boundedElastic())
                 .flatMap(ignore -> logEcsOnTimeout(requestId))
                 .onErrorResume(error -> {
@@ -56,8 +54,10 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
 
     @Override
     public void addMethod(String requestId, String className, String methodName) {
-        TimerLoggerRequestData data = requestId == null ? null : dataByRequest.get(requestId);
-        (data != null ? data : globalData).addRegister(className, methodName);
+        TimerLoggerRequestData data = dataByRequest.get(requestId);
+        if (data != null) {
+            data.addRegister(className, methodName);
+        }
     }
 
     @Override
@@ -76,7 +76,6 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
 
     @Override
     public void setRequestInfo(LogRequest logRequest, String requestId) {
-        globalData.setRequestInfo(logRequest);
         TimerLoggerRequestData data = dataByRequest.get(requestId);
         if (data != null) {
             data.setRequestInfo(logRequest);
@@ -90,19 +89,14 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
 
     private Mono<Void> logEcsOnTimeout(String requestId) {
         TimerLoggerRequestData data = dataByRequest.get(requestId);
-        TimerLoggerRequestData source = data != null && !data.isEmpty() ? data : globalData;
-        if (source.isEmpty()) {
+        if (data == null || data.isEmpty()) {
             PrintLog.print(ConstantLibraryException.NO_CLASSES_REGISTERED, requestId);
             return Mono.empty();
         }
-        LogRequest request = data != null && data.getRequestInfo() != null
-                ? data.getRequestInfo() : globalData.getRequestInfo();
-        if (request == null) {
-            request = new LogRequest();
-        }
+        LogRequest request = data.getRequestInfo() != null ? data.getRequestInfo() : new LogRequest();
         request.setResponseResult("TIMEOUT");
         request.setResponseCode("500");
-        request.setRequestBody(Map.of("classes", source.toTrace()));
+        request.setRequestBody(Map.of("classes", data.toTrace()));
         return EcsReactiveLogger.build(request, serviceName);
     }
 }
