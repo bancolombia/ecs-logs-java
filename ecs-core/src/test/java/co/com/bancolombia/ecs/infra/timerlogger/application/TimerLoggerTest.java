@@ -1,7 +1,5 @@
 package co.com.bancolombia.ecs.infra.timerlogger.application;
 
-import co.com.bancolombia.ecs.infra.config.timerlogger.ConstantTimerLoggerException;
-import co.com.bancolombia.ecs.infra.shared.exceptions.ValidationException;
 import co.com.bancolombia.ecs.infra.timerlogger.domain.TimerLoggerGateway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -9,9 +7,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,16 +27,25 @@ class TimerLoggerTest {
     @Test
     void delegatesToGateway() {
         timerLogger.initializeTimer("r1");
-        timerLogger.registerClassName("a.B");
+        timerLogger.registerMethod("r1", "a.B", "run");
+        timerLogger.registerClassName(" ", "a.C");
         timerLogger.cancelTimer("r1");
         verify(gateway).start("r1");
-        verify(gateway).addClassName("a.B");
+        verify(gateway).addMethod("r1", "a.B", "run");
+        verify(gateway).addMethod(null, "a.C", null);
         verify(gateway).cancel("r1");
     }
 
     @Test
-    void rejectsBlankClassName() {
-        assertThrows(IllegalArgumentException.class, () -> timerLogger.registerClassName(" "));
+    void blankClassNameIsPrintedAndNotPropagated() {
+        assertDoesNotThrow(() -> timerLogger.registerMethod("r1", " ", "run"));
+        verifyNoInteractions(gateway);
+    }
+
+    @Test
+    void gatewayErrorsArePrintedAndNotPropagated() {
+        doThrow(new IllegalStateException("boom")).when(gateway).start(any());
+        assertDoesNotThrow(() -> timerLogger.initializeTimer("r1"));
     }
 
     @Test
@@ -44,4 +54,3 @@ class TimerLoggerTest {
         assertEquals("svc", timerLogger.getServiceName());
     }
 }
-

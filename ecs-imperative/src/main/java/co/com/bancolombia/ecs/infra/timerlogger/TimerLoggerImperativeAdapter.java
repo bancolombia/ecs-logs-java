@@ -10,7 +10,6 @@ import co.com.bancolombia.ecs.model.request.LogRequest;
 
 import java.time.Duration;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -19,11 +18,12 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Adaptador imperativo del dominio TimerLogger (ScheduledExecutorService).
- * Los datos de cada petición se aíslan en un {@link TimerLoggerRequestData} acotado por la profundidad.
+ * <p>Uso interno: solo lo crea {@code ImperativeTimerLoggerConfiguration} con valores ya validados
+ * por {@code TimerLoggerProperties}; el requestId lo genera siempre el WebFilter.</p>
  */
 public class TimerLoggerImperativeAdapter implements TimerLoggerGateway {
 
-    public static final int DEFAULT_DEPTH = 4;
+    private static final long SHUTDOWN_WAIT_SECONDS = 5;
 
     private final String serviceName;
     private final Duration timeout;
@@ -33,17 +33,7 @@ public class TimerLoggerImperativeAdapter implements TimerLoggerGateway {
     private final Map<String, ScheduledFuture<?>> timerTasks = new ConcurrentHashMap<>();
     private final Map<String, TimerLoggerRequestData> dataByRequest = new ConcurrentHashMap<>();
 
-    public TimerLoggerImperativeAdapter(String serviceName, Duration timeout) {
-        this(serviceName, timeout, DEFAULT_DEPTH);
-    }
-
     public TimerLoggerImperativeAdapter(String serviceName, Duration timeout, int depth) {
-        if (serviceName == null || serviceName.isBlank()) {
-            throw new IllegalArgumentException("El nombre del servicio no puede ser nulo o vacío");
-        }
-        if (timeout == null || timeout.isNegative() || timeout.isZero()) {
-            throw new IllegalArgumentException("El timeout debe ser una duración positiva");
-        }
         this.serviceName = serviceName;
         this.timeout = timeout;
         this.depth = depth;
@@ -59,33 +49,24 @@ public class TimerLoggerImperativeAdapter implements TimerLoggerGateway {
 
     @Override
     public void start(String requestId) {
-        String timerRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
-        if (dataByRequest.putIfAbsent(timerRequestId, new TimerLoggerRequestData(timerRequestId, depth)) != null) {
+        if (dataByRequest.putIfAbsent(requestId, new TimerLoggerRequestData(requestId, depth)) != null) {
             return;
         }
         globalData.clear();
-        timerTasks.put(timerRequestId, executorService.schedule(
-                () -> logEcsOnTimeout(timerRequestId), timeout.toMillis(), TimeUnit.MILLISECONDS));
+        timerTasks.put(requestId, executorService.schedule(
+                () -> logEcsOnTimeout(requestId), timeout.toMillis(), TimeUnit.MILLISECONDS));
     }
 
     @Override
-    public void addClassName(String className) {
-        globalData.addRegister(className);
-    }
-
-    @Override
-    public void addClassName(String requestId, String className) {
+    public void addMethod(String requestId, String className, String methodName) {
         TimerLoggerRequestData data = requestId == null ? null : dataByRequest.get(requestId);
-        (data != null ? data : globalData).addRegister(className);
+        (data != null ? data : globalData).addRegister(className, methodName);
     }
 
     @Override
     public void cancel(String requestId) {
-        if (requestId == null) {
-            return;
-        }
         ScheduledFuture<?> future = timerTasks.remove(requestId);
-        if (future != null && !future.isDone()) {
+        if (future != null) {
             future.cancel(false);
         }
         dataByRequest.remove(requestId);
@@ -97,23 +78,15 @@ public class TimerLoggerImperativeAdapter implements TimerLoggerGateway {
     }
 
     @Override
-    public Duration getTimeout() {
-        return timeout;
-    }
-
-    public int getDepth() {
-        return depth;
-    }
-
-    @Override
     public void setRequestInfo(LogRequest logRequest, String requestId) {
         globalData.setRequestInfo(logRequest);
-        TimerLoggerRequestData data = requestId == null ? null : dataByRequest.get(requestId);
+        TimerLoggerRequestData data = dataByRequest.get(requestId);
         if (data != null) {
             data.setRequestInfo(logRequest);
         }
     }
 
+    /** Se ejecuta en el hilo del scheduler: ninguna excepción puede propagarse, se imprime con PrintLog. */
     private void logEcsOnTimeout(String requestId) {
         try {
             TimerLoggerRequestData data = dataByRequest.get(requestId);
@@ -131,7 +104,7 @@ public class TimerLoggerImperativeAdapter implements TimerLoggerGateway {
             request.setResponseCode("500");
             request.setRequestBody(Map.of("classes", source.toTrace()));
             EcsImperativeLogger.build(request, serviceName);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             PrintLog.printException(new FeatureException(
                     ConstantTimerLoggerException.TIMER_EXECUTION_ERROR, e, requestId));
         } finally {
@@ -140,13 +113,14 @@ public class TimerLoggerImperativeAdapter implements TimerLoggerGateway {
         }
     }
 
+    /** Invocado por Spring al cerrar el contexto (destroyMethod). */
     public void shutdown() {
         timerTasks.values().forEach(f -> f.cancel(false));
         timerTasks.clear();
         dataByRequest.clear();
         executorService.shutdown();
         try {
-            if (!executorService.awaitTermination(5, TimeUnit.SECONDS)) {
+            if (!executorService.awaitTermination(SHUTDOWN_WAIT_SECONDS, TimeUnit.SECONDS)) {
                 executorService.shutdownNow();
             }
         } catch (InterruptedException e) {

@@ -9,19 +9,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class TimerLoggerImperativeAdapterTest {
 
     @Test
-    void validatesConstructorArguments() {
-        assertThrows(IllegalArgumentException.class, () -> new TimerLoggerImperativeAdapter(null, Duration.ofSeconds(1)));
-        assertThrows(IllegalArgumentException.class, () -> new TimerLoggerImperativeAdapter("svc", null));
-    }
-
-    @Test
     void startAddCancelShutdownLifecycle() {
-        var adapter = new TimerLoggerImperativeAdapter("svc", Duration.ofSeconds(2));
+        var adapter = new TimerLoggerImperativeAdapter("svc", Duration.ofSeconds(2), 4);
         assertEquals("svc", adapter.getServiceName());
-        assertEquals(Duration.ofSeconds(2), adapter.getTimeout());
         assertDoesNotThrow(() -> {
             adapter.start("r1");
-            adapter.addClassName("a.B");
+            adapter.addMethod("r1", "a.B", "run");
             adapter.cancel("r1");
             adapter.start("r2");
             adapter.shutdown();

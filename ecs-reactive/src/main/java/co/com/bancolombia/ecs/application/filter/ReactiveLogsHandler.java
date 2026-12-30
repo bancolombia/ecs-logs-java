@@ -107,8 +107,6 @@ public class ReactiveLogsHandler implements WebFilter {
                     // Cancelar el timer específico de esta petición cuando se completa
                     if (timerLogger != null) {
                         timerLogger.cancelTimer(requestId);
-                        System.out.println("ReactiveLogsHandler: Timer cancelado para requestId: " + requestId +
-                                         " path: " + decoratedRequest.getURI().getPath() + " - SignalType: " + signalType);
                     }
                 })
                 .then(Mono.defer(() -> logRequestOrError(decoratedRequest, decoratedResponse)

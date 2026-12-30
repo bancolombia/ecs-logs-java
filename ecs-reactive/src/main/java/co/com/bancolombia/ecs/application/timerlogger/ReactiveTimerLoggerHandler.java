@@ -2,29 +2,37 @@ package co.com.bancolombia.ecs.application.timerlogger;
 
 import co.com.bancolombia.ecs.infra.timerlogger.application.TimerLogger;
 import lombok.RequiredArgsConstructor;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
- * Handler reactivo del dominio TimerLogger: expone el caso de uso del core
- * como operaciones no bloqueantes para ser usadas dentro de pipelines Reactor.
+ * Alternativa manual a AOP para registrar ejecuciones en el TimerLogger.
+ * <p>Uso en la aplicación consumidora: activar {@code ecs_java_enable_timer_logger: true}
+ * (sin {@code ecs_java_enable_timer_logger_aop}), inyectar este bean y envolver los flujos:</p>
+ * <pre>
+ * return handler.trace(SearchClientUseCase.class, "execute", repository.find(id));
+ * </pre>
+ * <p>El requestId lo aporta el WebFilter vía Reactor Context. Los errores del registro
+ * se imprimen con PrintLog dentro de {@link TimerLogger} y nunca interrumpen el flujo.</p>
  */
 @RequiredArgsConstructor
 public class ReactiveTimerLoggerHandler {
 
     private final TimerLogger timerLogger;
 
-    /** Registra una clase en el timer activo y continúa el flujo con el mismo valor. */
-    public <T> Mono<T> trace(Class<?> clazz, Mono<T> source) {
-        return registerClassName(clazz.getName()).then(source);
+    /** Registra Clase.metodo al suscribirse y continúa con el mismo Mono. */
+    public <T> Mono<T> trace(Class<?> clazz, String methodName, Mono<T> source) {
+        return register(clazz, methodName).then(source);
     }
 
-    public Mono<Void> registerClassName(String className) {
-        return Mono.deferContextual(ctx -> Mono.fromRunnable(() -> timerLogger.registerClassName(
-                ctx.getOrDefault(TimerLogger.CONTEXT_KEY_REQUEST_ID, null), className)));
+    /** Registra Clase.metodo al suscribirse y continúa con el mismo Flux. */
+    public <T> Flux<T> trace(Class<?> clazz, String methodName, Flux<T> source) {
+        return register(clazz, methodName).thenMany(source);
     }
 
-    public String getServiceName() {
-        return timerLogger.getServiceName();
+    private Mono<Void> register(Class<?> clazz, String methodName) {
+        return Mono.deferContextual(ctx -> Mono.fromRunnable(() -> timerLogger.registerMethod(
+                ctx.getOrDefault(TimerLogger.CONTEXT_KEY_REQUEST_ID, null), clazz.getName(), methodName)));
     }
 }
 

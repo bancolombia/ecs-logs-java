@@ -3,34 +3,38 @@ package co.com.bancolombia.ecs.infra.timerlogger.domain;
 import co.com.bancolombia.ecs.model.request.LogRequest;
 import lombok.Getter;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 /**
  * Datos de la característica TimerLogger para una petición: información del request
- * y las clases registradas, limitadas por la profundidad configurada.
+ * y los métodos ejecutados (clase.método + timestamp), limitados por la profundidad configurada.
  * <p>
  * depth &gt; 0: se almacenan como máximo {@code depth} registros (memoria acotada).<br>
  * depth = 0 (configurado como 0000): se registra hasta el final de la petición.
+ * <p>
+ * Formato de salida (ordenado por timestamp):
+ * <pre>{"1798128000000001":"CreateDelegateV2UseCase.createDelegateValidations",
+ *  "1798128000000002":"CreateDelegateV2UseCase.validateDelegateRequest"}</pre>
  */
 public class TimerLoggerRequestData {
 
     public static final int UNLIMITED_DEPTH = 0;
-    private static final String SEPARATOR = " -> ";
 
     @Getter
     private final String requestId;
     @Getter
     private final int depth;
     private final List<TimerLoggerRegister> registers = new ArrayList<>();
+    private long lastTimestamp;
     @Getter
     private volatile LogRequest requestInfo;
 
+    /** depth ya validado por TimerLoggerProperties (0..9999). */
     public TimerLoggerRequestData(String requestId, int depth) {
-        if (depth < 0) {
-            throw new IllegalArgumentException("La profundidad no puede ser negativa");
-        }
         this.requestId = requestId;
         this.depth = depth;
     }
@@ -40,18 +44,18 @@ public class TimerLoggerRequestData {
     }
 
     /**
-     * Agrega la clase si no supera la profundidad y no repite la última registrada.
+     * Agrega la ejecución clase.método si no supera la profundidad y no repite la última registrada.
+     * className ya validado por el caso de uso TimerLogger.
      * @return true si se almacenó.
      */
-    public synchronized boolean addRegister(String className) {
-        if (className == null || className.isBlank() || isFull()) {
+    public synchronized boolean addRegister(String className, String methodName) {
+        if (isFull()) {
             return false;
         }
-        String value = className.trim();
-        if (!registers.isEmpty() && registers.get(registers.size() - 1).getClassName().equals(value)) {
+        if (!registers.isEmpty() && registers.get(registers.size() - 1).isSameExecution(className, methodName)) {
             return false;
         }
-        return registers.add(TimerLoggerRegister.of(requestId, value));
+        return registers.add(TimerLoggerRegister.of(className, methodName, nextTimestamp()));
     }
 
     public synchronized boolean isFull() {
@@ -66,25 +70,38 @@ public class TimerLoggerRequestData {
         return List.copyOf(registers);
     }
 
+    /**
+     * Estructura ordenada por timestamp (clave) con {@code Clase.metodo} (valor).
+     * Se construye solo al imprimir el log para no mantener estructuras adicionales en memoria.
+     */
+    public synchronized Map<String, String> toTraceMap() {
+        Map<String, String> trace = new LinkedHashMap<>();
+        registers.forEach(r -> trace.put(String.valueOf(r.getTimestamp()), r.toTraceValue()));
+        return trace;
+    }
 
+    /** Representación JSON ordenada: {"timestamp":"Clase.metodo",...}. */
     public synchronized String toTrace() {
-        //TODO [0:{timestamp:10,package,clase1.metodo},]
-        //TODO [timestamp:10|usecase.delegateexception.management.create.delegate|CreateDelegateV2UseCase.createDelegateValidations]
-        // La impresion debe salir en el orden del timestamp, garantizar el orden (clave el timestamp y el texto como valor)
-
-
-        //TODO {"100000001":"CreateDelegateV2UseCase.createDelegateValidations",
-        //      "1798128000":"CreateDelegateV2UseCase.validateDelegateRequest",
-        //      "1798128001":"CreateDelegateV2UseCase.validateOptionalIdentity",
-        //      "1798128002":"CreateDelegateV2UseCase.validateExistAidInNaturalPersonOrJuridicPerson"}
-        // etiquetas de json para garantizar el orden
-        // solo se debe hacer al momento de imprimir el log para no llenarnos de estructuras
-        return registers.stream().map(TimerLoggerRegister::getClassName).collect(Collectors.joining(SEPARATOR));
+        return toTraceMap().entrySet().stream()
+                .map(e -> "\"" + e.getKey() + "\":\"" + escape(e.getValue()) + "\"")
+                .collect(Collectors.joining(",", "{", "}"));
     }
 
     public synchronized void clear() {
         registers.clear();
+        lastTimestamp = 0;
         requestInfo = null;
+    }
+
+    /** Epoch en microsegundos; si coincide con el anterior se incrementa para mantener unicidad y orden. */
+    private long nextTimestamp() {
+        long now = ChronoUnit.MICROS.between(Instant.EPOCH, Instant.now());
+        lastTimestamp = Math.max(now, lastTimestamp + 1);
+        return lastTimestamp;
+    }
+
+    private static String escape(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 }
 

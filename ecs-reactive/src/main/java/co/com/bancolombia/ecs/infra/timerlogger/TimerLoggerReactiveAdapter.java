@@ -13,13 +13,14 @@ import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-
+/**
+ * Adaptador reactivo del dominio TimerLogger (Mono.delay).
+ * <p>Uso interno: solo lo crea {@code ReactiveTimerLoggerConfiguration} con valores ya validados
+ * por {@code TimerLoggerProperties}; el requestId lo genera siempre el WebFilter.</p>
+ */
 public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
-
-    public static final int DEFAULT_DEPTH = 4;
 
     private final String serviceName;
     private final Duration timeout;
@@ -27,10 +28,6 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
     private final TimerLoggerRequestData globalData;
     private final Map<String, TimerLoggerRequestData> dataByRequest = new ConcurrentHashMap<>();
     private final Map<String, Disposable> timerSubscriptions = new ConcurrentHashMap<>();
-
-    public TimerLoggerReactiveAdapter(String serviceName, Duration timeout) {
-        this(serviceName, timeout, DEFAULT_DEPTH);
-    }
 
     public TimerLoggerReactiveAdapter(String serviceName, Duration timeout, int depth) {
         this.serviceName = serviceName;
@@ -41,41 +38,33 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
 
     @Override
     public void start(String requestId) {
-        String timerRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
-        if (dataByRequest.putIfAbsent(timerRequestId, new TimerLoggerRequestData(timerRequestId, depth)) != null) {
+        if (dataByRequest.putIfAbsent(requestId, new TimerLoggerRequestData(requestId, depth)) != null) {
             return;
         }
         globalData.clear();
         Disposable subscription = Mono.delay(timeout, Schedulers.boundedElastic())
-                .flatMap(ignore -> logEcsOnTimeout(timerRequestId))
+                .flatMap(ignore -> logEcsOnTimeout(requestId))
                 .onErrorResume(error -> {
+                    // Se ejecuta fuera del flujo de la petición: se imprime y no se propaga
                     PrintLog.printException(new FeatureException(
-                            ConstantTimerLoggerException.TIMER_EXECUTION_ERROR, error, timerRequestId));
+                            ConstantTimerLoggerException.TIMER_EXECUTION_ERROR, error, requestId));
                     return Mono.empty();
                 })
-                .doFinally(signalType -> release(timerRequestId))
+                .doFinally(signalType -> release(requestId))
                 .subscribe();
-        timerSubscriptions.put(timerRequestId, subscription);
+        timerSubscriptions.put(requestId, subscription);
     }
 
     @Override
-    public void addClassName(String className) {
-        globalData.addRegister(className);
-    }
-
-    @Override
-    public void addClassName(String requestId, String className) {
+    public void addMethod(String requestId, String className, String methodName) {
         TimerLoggerRequestData data = requestId == null ? null : dataByRequest.get(requestId);
-        (data != null ? data : globalData).addRegister(className);
+        (data != null ? data : globalData).addRegister(className, methodName);
     }
 
     @Override
     public void cancel(String requestId) {
-        if (requestId == null) {
-            return;
-        }
         Disposable subscription = timerSubscriptions.get(requestId);
-        if (subscription != null && !subscription.isDisposed()) {
+        if (subscription != null) {
             subscription.dispose();
         }
         release(requestId);
@@ -87,14 +76,9 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
     }
 
     @Override
-    public Duration getTimeout() {
-        return timeout;
-    }
-
-    @Override
     public void setRequestInfo(LogRequest logRequest, String requestId) {
         globalData.setRequestInfo(logRequest);
-        TimerLoggerRequestData data = requestId == null ? null : dataByRequest.get(requestId);
+        TimerLoggerRequestData data = dataByRequest.get(requestId);
         if (data != null) {
             data.setRequestInfo(logRequest);
         }
@@ -117,6 +101,7 @@ public class TimerLoggerReactiveAdapter implements TimerLoggerGateway {
         if (request == null) {
             request = new LogRequest();
         }
+        request.setResponseResult("TIMEOUT");
         request.setResponseCode("500");
         request.setRequestBody(Map.of("classes", source.toTrace()));
         return EcsReactiveLogger.build(request, serviceName);

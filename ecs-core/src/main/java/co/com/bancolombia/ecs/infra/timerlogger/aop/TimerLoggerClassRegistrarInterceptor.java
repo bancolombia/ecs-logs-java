@@ -69,17 +69,14 @@ public class TimerLoggerClassRegistrarInterceptor implements MethodInterceptor {
     }
 
     private void register(ContextView ctx, String className) {
-        try {
-            TimerLogger logger = timerLogger.getIfAvailable();
-            if (logger == null) {
-                return;
-            }
-            String requestId = ctx == null ? null
-                    : ctx.getOrDefault(TimerLogger.CONTEXT_KEY_REQUEST_ID, null);
-            logger.registerClassName(requestId, className);
-        } catch (RuntimeException ignored) {
-            // El registro de trazas nunca debe romper la ejecucion del negocio
+        // TimerLogger ya captura e imprime con PrintLog sus errores: nunca rompe el negocio
+        TimerLogger logger = timerLogger.getIfAvailable();
+        if (logger == null) {
+            return;
         }
+        String requestId = ctx == null ? null
+                : ctx.getOrDefault(TimerLogger.CONTEXT_KEY_REQUEST_ID, null);
+        logger.registerMethod(requestId, className, methodName);
     }
 }
 

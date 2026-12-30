@@ -100,8 +100,6 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
             // Cancelar el timer cuando la petición se completa
             if (timerLogger != null) {
                 timerLogger.cancelTimer(requestId);
-                System.out.println("ImperativeLogsHandler: Timer cancelado para requestId: " + requestId +
-                                 " path: " + path);
             }
 
             ContextECS.clear();
@@ -124,8 +122,6 @@ public class ImperativeLogsHandler extends OncePerRequestFilter {
             // Cancelar el timer cuando la petición se completa
             if (timerLogger != null) {
                 timerLogger.cancelTimer(requestId);
-                System.out.println("ImperativeLogsHandler: Timer cancelado para requestId: " + requestId +
-                                 " path: " + request.getRequestURI());
             }
 
             ContextECS.clear();
